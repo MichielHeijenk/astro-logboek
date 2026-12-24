@@ -1,0 +1,14 @@
+// Eenvoudige sterrenkunde (nauwkeurig tot enkele tienden van een graad: ruim genoeg om te plannen)
+const R=Math.PI/180,sin=x=>Math.sin(x*R),cos=x=>Math.cos(x*R),mod=(a,n)=>((a%n)+n)%n;
+const dagen=t=>t/864e5+2440587.5-2451545;
+const lst=(t,lon)=>mod(280.46061837+360.98564736629*dagen(t)+lon,360);
+const ecl=(l,b)=>{const e=23.439;return{ra:mod(Math.atan2(sin(l)*cos(e)-Math.tan(b*R)*sin(e),cos(l))/R,360),dec:Math.asin(sin(b)*cos(e)+cos(b)*sin(e)*sin(l))/R}};
+const zonL=d=>{const g=357.529+.98560028*d;return 280.459+.98564736*d+1.915*sin(g)+.02*sin(2*g)};
+const zon=t=>ecl(zonL(dagen(t)),0);
+function maan(t){const d=dagen(t),L=218.316+13.176396*d,M=134.963+13.064993*d,F=93.272+13.22935*d,D=297.85+12.190749*d,g=357.529+.98560028*d;
+ const l=L+6.289*sin(M)+1.274*sin(2*D-M)+.658*sin(2*D)+.214*sin(2*M)-.186*sin(g)-.114*sin(2*F),b=5.128*sin(F)+.281*sin(M+F)+.278*sin(M-F);
+ const zl=zonL(d);return{...ecl(l,b),licht:(1-cos(b)*cos(l-zl))/2,wassend:mod(l-zl,360)<180}}
+const hoogte=(o,t,p)=>Math.asin(sin(o.dec)*sin(p.lat)+cos(o.dec)*cos(p.lat)*cos(lst(t,p.lon)-o.ra))/R;
+const afstand=(a,b)=>Math.acos(Math.min(1,Math.max(-1,sin(a.dec)*sin(b.dec)+cos(a.dec)*cos(b.dec)*cos(a.ra-b.ra))))/R;
+// astronomisch donker (zon lager dan -18 graden) tussen lokale middag en de volgende middag
+function donker(dag,p){const a=new Date(dag);a.setHours(12,0,0,0);let van=null,tot=null;for(let i=0;i<=288;i++){const t=+a+i*3e5;if(hoogte(zon(t),t,p)<-18){van??=t;tot=t}}return van?{van,tot}:null}

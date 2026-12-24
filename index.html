@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Astro-logboek</title>
+<meta name="description" content="Persoonlijk astro-logboek voor de Seestar S50, met hemelkaart en nachtplan.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' blob: https://api.github.com https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0c2a31">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icoon-192.png"><link rel="apple-touch-icon" href="icoon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="stijl.css">
+</head><body>
+<header><div class="wrap"><h1>Astro-logboek</h1><nav aria-label="Onderdelen"><a href="#hemelkaart">Hemelkaart</a><a href="#nachtplan">Nachtplan</a><a href="#logboek">Logboek</a><a href="#voortgang">Voortgang</a><a href="#beheer">Beheer</a></nav><button class="hoofd" id="b-toevoegen">Opnames toevoegen</button></div></header>
+<div id="melding" role="status" hidden></div>
+<main>
+<section id="v-hemelkaart"><div class="wrap">
+<div><div id="kaartvak"><canvas id="kaart" role="img" aria-label="Draaibare sterrenkaart met je opnames. Alle objecten staan ook in de lijsten en in de zoekfunctie."></canvas><div id="tip" hidden></div><div id="zoom"><button id="z-in" aria-label="Inzoomen">+</button><button id="z-uit" aria-label="Uitzoomen">−</button><button id="z-nul" aria-label="Hele hemel tonen">⟲</button></div></div>
+<div id="tijd"><input type="date" id="t-dag" aria-label="Avond"><input type="range" id="t-uur" min="0" max="144" step="1" aria-label="Tijdstip"><output id="t-uit" for="t-uur"></output></div>
+<div class="rij klein"><label class="rij"><input type="checkbox" id="k-leeg" checked>Nog niet vastgelegd tonen</label><label class="rij"><input type="checkbox" id="k-namen" checked>Sterrenbeelden</label></div></div>
+<aside><h2 id="k-titel"></h2><p id="nacht" class="zacht"></p><label>Object zoeken<input id="k-zoek" list="objecten" placeholder="M42 of Orionnevel" autocomplete="off"></label>
+<p style="margin-top:22px"><button class="hoofd" id="b-plan">Bekijk het nachtplan</button></p></aside>
+</div></section>
+<section id="v-nachtplan" hidden><div class="wrap"><h2 id="p-titel"></h2><p id="p-nacht" class="zacht" style="margin-top:6px;max-width:72ch"></p>
+<div id="p-balk"><label>Avond<input type="date" id="p-dag"></label><label>Opstelling<select id="p-stand"><option value="az">Alt-az (standaard)</option><option value="eq">EQ-modus</option></select></label><label>Soort<select id="p-soort"></select></label><label class="rij"><input type="checkbox" id="p-ook">Ook wat ik al heb</label></div>
+<p id="p-basis"><b>Voor elk doel:</b> zet de telescoop waterpas, zet de dauwverwarming aan en laat alle losse opnames bewaren, zodat je later zelf kunt stapelen. Stel opnieuw scherp als het flink afkoelt.</p>
+<div id="p-lijst" style="margin-top:22px"></div><button id="p-meer">Meer doelen tonen</button>
+<p class="zacht klein" style="margin-top:28px;max-width:72ch">Het cijfer telt hoe mooi het object op een Seestar-foto wordt (45%, een inschatting op basis van helderheid, grootte en bekendheid), de hoogte tijdens de beste uren (35%) en of er genoeg tijd is (20%). Storend maanlicht trekt het cijfer omlaag. Het weer telt niet mee.</p><p class="zacht klein" style="margin-top:10px;max-width:72ch">De instellingen zijn startwaarden, gebaseerd op de specificaties van de S50 en ervaringen van gebruikers. De rechthoek is het beeld van je Seestar, de ovaal de grootte van het object op dezelfde schaal. De stand van het object kan anders zijn.</p></div></section>
+<section id="v-logboek" hidden><div class="wrap">
+<div id="filters"><label>Zoeken<input id="f-zoek" type="search" placeholder="Object, locatie of notitie"></label><label>Soort<select id="f-soort"></select></label><label>Volgorde<select id="f-sort"><option value="nieuw">Nieuwste eerst</option><option value="oud">Oudste eerst</option><option value="lang">Langst belicht</option><option value="ster">Hoogste waardering</option></select></label></div>
+<div id="galerij" class="galerij"></div>
+<div id="leeg" class="leeg" hidden><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="140" fill="#143b43"/><g fill="none" stroke="#2b5a62" stroke-width="1.5"><circle cx="150" cy="150" r="47"/><circle cx="150" cy="150" r="94"/></g><path d="M98 78 126 138 118 206 187 212 171 141 190 88M126 138 148 145 171 141" fill="none" stroke="#a9c9c7" stroke-width="1.5"/><g fill="#f4f0e4"><circle cx="98" cy="78" r="7"/><circle cx="190" cy="88" r="5"/><circle cx="126" cy="138" r="5"/><circle cx="148" cy="145" r="5"/><circle cx="171" cy="141" r="5"/><circle cx="118" cy="206" r="4"/><circle cx="187" cy="212" r="7"/></g><circle cx="150" cy="178" r="13" fill="none" stroke="#ff7566" stroke-width="4"/></svg><div><h2>Je eerste foto wacht op een plek</h2><p>Kies je bewerkte foto en het FITS-bestand van je Seestar. Object, datum, belichting en locatie komen uit de FITS.</p><button class="hoofd" data-toevoegen>Opnames toevoegen</button></div></div>
+</div></section>
+<section id="v-voortgang" hidden><div class="wrap"><div id="cijfers"></div><h2 id="m-titel"></h2><p class="zacht" style="margin-top:6px">Gedimd: komt vanaf jouw locatie niet hoger dan 15 graden.</p><div id="messier"></div><div class="twee"><div><h3>Belichting per maand</h3><div id="g-maand"></div></div><div><h3>Vastgelegde objecten per soort</h3><div id="g-soort"></div></div></div></div></section>
+<section id="v-beheer" hidden><div class="wrap" style="max-width:760px;margin:0 auto;display:grid;gap:44px">
+<form id="gh-form" style="display:grid;gap:14px"><h2>Opslag in GitHub</h2><p class="zacht">Koppel een eigen privérepository. Je opnames en foto's staan dan veilig online en zijn op al je apparaten gelijk.</p>
+<div id="gh-velden" style="display:grid;gap:14px"><label>Repository<input id="gh-repo" placeholder="gebruikersnaam/astro-data" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Toegangssleutel<input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_…"></label><p class="zacht klein">De sleutel blijft in deze browser. Gebruik er een die alleen bij deze ene repository kan.</p><div><button class="hoofd" id="gh-koppel">Koppelen</button></div></div>
+<div id="gh-actief" class="rij" hidden><b id="gh-naam"></b><button type="button" id="gh-nu">Nu gelijkzetten</button><button type="button" class="kaal" id="gh-los">Loskoppelen</button></div><p id="gh-stand" class="zacht" role="status"></p></form>
+<form id="instel" style="display:grid;gap:14px"><h2>Vaste locatie</h2><p class="zacht">De hemelkaart en de tips rekenen met deze plek. Coördinaten op twee decimalen zijn nauwkeurig genoeg.</p><label>Naam<input id="i-naam" required></label><div class="rij"><label class="vul">Breedtegraad<input id="i-lat" type="number" step="any" min="-90" max="90" required></label><label class="vul">Lengtegraad<input id="i-lon" type="number" step="any" min="-180" max="180" required></label></div><div><button class="hoofd">Locatie bewaren</button></div></form>
+<div style="display:grid;gap:14px"><h2>Meenemen en terugzetten</h2><p class="zacht">De reservekopie bevat alles, ook de foto's. De JSON-export is kleiner en bevat alleen de gegevens. Importeren kan met beide, en met het bestand dat het Python-script maakt. Wat er al in staat, wordt overgeslagen.</p><div class="rij"><button class="hoofd" id="e-vol">Reservekopie met foto's</button><button id="e-json">Exporteer JSON</button><button id="e-csv">Exporteer CSV</button><button id="i-json">Importeer JSON</button><input type="file" id="i-file" accept=".json,application/json" hidden></div></div></div></section>
+</main>
+<datalist id="objecten"></datalist><datalist id="plekken"></datalist>
+<dialog id="d-voeg" aria-labelledby="dv"><div class="dlg"><div class="kop"><h2 id="dv">Opnames toevoegen</h2><button data-dicht>Sluiten</button></div>
+<div id="drop"><p>Kies je bewerkte foto's (JPG, PNG of TIFF), de FITS-bestanden van je Seestar, of allebei tegelijk.</p><p class="klein zacht">De FITS levert de gegevens, je bewerkte foto komt in het logboek te staan.</p><div class="rij" style="justify-content:center"><button class="hoofd" id="b-files">Bestanden kiezen</button><button id="b-map">Hele map kiezen</button></div><input type="file" id="in-files" multiple hidden><input type="file" id="in-map" webkitdirectory hidden><button class="kaal" id="b-hand">Handmatig invoeren, zonder FITS</button></div>
+<p id="v-stand" role="status" hidden></p><div id="concepten" style="display:grid;gap:14px"></div>
+<div id="v-voet" class="rij" hidden><label class="vul">Locatie voor deze opnames<input id="v-plek" list="plekken"></label><button class="hoofd" id="b-bewaar" style="align-self:end"></button></div></div></dialog>
+<dialog id="d-object" aria-labelledby="o-titel"><div class="dlg"><div class="kop"><div><h2 id="o-titel"></h2><p id="o-sub" class="zacht"></p></div><button data-dicht>Sluiten</button></div><div id="o-groot"></div><div class="rij" id="o-keuze" role="group" aria-label="Versie"></div><input type="file" id="o-file" hidden><input type="file" id="c-file" hidden><div id="o-strook"></div><div id="o-info"></div><div id="o-plan"></div><div id="o-inst"></div><div class="rij" id="o-knoppen"></div></div></dialog>
+<dialog id="d-form" aria-labelledby="f-titel"><form class="dlg" id="form" novalidate><div class="kop"><h2 id="f-titel"></h2><button type="button" data-dicht>Annuleren</button></div>
+<div class="velden"><label class="breed">Object<input id="w-obj" list="objecten" required></label><label>Datum en tijd<input id="w-start" type="datetime-local"></label><label>Seconden per opname<input id="w-exp" type="number" min="0" step="any"></label><label>Aantal opnames<input id="w-aantal" type="number" min="0"></label><label>Filter<input id="w-filter" list="filterlijst" placeholder="IRCUT of LP"></label><label>Locatie<input id="w-plek" list="plekken"></label><label>Bortle-klasse (1–9)<input id="w-bortle" type="number" min="1" max="9"></label><label>Waardering<select id="w-ster"><option value="">Geen</option><option value="1">1 van 5</option><option value="2">2 van 5</option><option value="3">3 van 5</option><option value="4">4 van 5</option><option value="5">5 van 5</option></select></label>
+<label class="breed">Bewerking<input id="w-bewerking" placeholder="Bijvoorbeeld Siril, GraXpert"></label><label class="breed">Notitie<textarea id="w-notitie" rows="3"></textarea></label><label class="breed">Bewerkte foto (JPG, PNG, TIFF of FITS)<input id="w-foto" type="file"></label></div><p id="w-fout" class="let" role="alert" hidden></p><div><button class="hoofd" id="w-klaar">Bewaren</button></div></form></dialog>
+<datalist id="filterlijst"><option>IRCUT</option><option>LP</option></datalist>
+<div id="toast" popover="manual" role="status"><span></span><button hidden>Ongedaan maken</button></div>
+<script src="catalogus.js"></script>
+<script src="sterrenkunde.js"></script>
+<script src="fits.js"></script>
+<script src="advies.js"></script>
+<script src="opslag.js"></script>
+<script src="app.js"></script>
+</body></html>
