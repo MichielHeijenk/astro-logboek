@@ -26,6 +26,7 @@ Zet de sleutel nooit in een bestand in de repository. Raak je een apparaat kwijt
 | `fits.js` | FITS- en TIFF-bestanden lezen, automatische stretch |
 | `advies.js` | telescoopinstellingen en cijfer per nacht |
 | `weer.js` | verwachting van Open-Meteo (KNMI en drie andere modellen) en oordeel per nacht |
+| (instelling) | eigen horizon: importeer `{"horizon": [graden per richting vanaf noord]}` |
 | `opslag.js` | IndexedDB en synchronisatie met de GitHub API |
 | `app.js` | schermen en bediening |
 | `sw.js` | app beschikbaar zonder internet |

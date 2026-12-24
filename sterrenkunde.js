@@ -12,3 +12,10 @@ const hoogte=(o,t,p)=>Math.asin(sin(o.dec)*sin(p.lat)+cos(o.dec)*cos(p.lat)*cos(
 const afstand=(a,b)=>Math.acos(Math.min(1,Math.max(-1,sin(a.dec)*sin(b.dec)+cos(a.dec)*cos(b.dec)*cos(a.ra-b.ra))))/R;
 // astronomisch donker (zon lager dan -18 graden) tussen lokale middag en de volgende middag
 function donker(dag,p){const a=new Date(dag);a.setHours(12,0,0,0);let van=null,tot=null;for(let i=0;i<=288;i++){const t=+a+i*3e5;if(hoogte(zon(t),t,p)<-18){van??=t;tot=t}}return van?{van,tot}:null}
+// windrichting van een object: 0 = noord, 90 = oost
+const azimut=(o,t,p)=>{const H=lst(t,p.lon)-o.ra;return mod(Math.atan2(-sin(H)*cos(o.dec),sin(o.dec)*cos(p.lat)-cos(o.dec)*sin(p.lat)*cos(H))/R,360)};
+// eigen horizon: hoogtes in graden, gelijk verdeeld over de windrichtingen vanaf noord
+let HORIZON=null;
+const horizonBij=az=>{if(!HORIZON)return 0;const n=HORIZON.length,x=mod(az,360)/360*n,i=Math.floor(x);return HORIZON[i%n]*(1-x+i)+HORIZON[(i+1)%n]*(x-i)};
+// laagste bruikbare hoogte: 30 graden, of 25 als bekend is wat er in de weg staat (met 2 graden marge)
+const minHoogte=az=>HORIZON?Math.max(25,horizonBij(az)+2):30;

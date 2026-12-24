@@ -11,8 +11,8 @@ function advies(o,D,p,eq,uren=null){
  const[a,b]=(MAAT[o.id]||'10').split('x').map(Number),gr=Math.max(a,b||a),kl=Math.min(a,b||a),refl=REFLECTIE.has(o.id),em='nps'.includes(o.t)&&!refl,hoop=!refl&&(o.t=='o'||o.t=='b'||o.t=='x'),vlak=o.mag+2.5*Math.log10(Math.max(.5,gr*kl));
  let doel=o.t=='o'||o.t=='x'?30:o.t=='b'?60:o.t=='p'?90:o.t=='g'?(o.mag<8?120:o.mag<9.3?180:240):refl?180:o.mag<=6.5&&gr<100&&o.mag<5.5?90:210;
  if(o.id=='M42')doel=60;if(o.id=='M45')doel=120;if(o.id=='M1')doel=120;if(o.id=='M27')doel=60;
- // beste aaneengesloten blok boven 30 graden
- let punten=[];if(D)for(let t=D.van;t<=D.tot;t+=6e5)punten.push([t,hoogte(o,t,p)]);const goed=punten.filter(x=>x[1]>=30),vrij=goed.length*10,n=Math.max(1,Math.min(goed.length,Math.round(doel/10)));let blok=null;
+ // beste aaneengesloten blok waarin het object vrij en hoog genoeg staat
+ let punten=[];if(D)for(let t=D.van;t<=D.tot;t+=6e5)punten.push([t,hoogte(o,t,p),azimut(o,t,p)]);const goed=punten.filter(x=>x[1]>=minHoogte(x[2])),achter=goed.length&&punten.some(x=>x[1]>=25&&horizonBij(x[2])+2>x[1]),vrij=goed.length*10,n=Math.max(1,Math.min(goed.length,Math.round(doel/10)));let blok=null;
  for(let i=0;i+n<=goed.length;i++){const s=goed.slice(i,i+n);if(s[n-1][0]-s[0][0]>n*6e5)continue;const w=s.reduce((x,q)=>x+(!eq&&q[1]>80?55:q[1]),0)/n,wolk=uren&&wolkTussen(uren,s[0][0],s[n-1][0]+6e5),keus=w*(1-.8*(wolk??0)/100);if(!blok||keus>blok.keus)blok={w,keus,wolk,van:s[0][0],tot:s[n-1][0]+6e5,max:Math.max(...s.map(q=>q[1])),n}}
  const zenit=!eq&&blok?.max>75;
  const sec=o.id=='M42'||o.t=='o'||o.t=='b'?10:eq?(em?30:20):em&&!zenit?20:10;
@@ -22,6 +22,7 @@ function advies(o,D,p,eq,uren=null){
  z.push(em?'Dit object straalt vooral in de kleuren die het LP-filter doorlaat, dus het filter dempt de achtergrond en spaart de nevel.':refl?'':o.t=='g'?'Een sterrenstelsel straalt in alle kleuren, daarom blijft het LP-filter uit.':'Sterren stralen in alle kleuren, daarom blijft het LP-filter uit.');
  if(LET[o.id])z.push(LET[o.id]);
  if(zenit)z.push('Hij komt bijna recht boven je. Daar draait het beeld in alt-az het snelst, dus houd het op 10 seconden.');
+ if(achter)z.push('Een deel van de nacht staat hij achter een obstakel aan je horizon. De tijden houden daar rekening mee.');
  let mz='';if(op&&m.licht>.35)mz=ma<25?`De maan staat er maar ${Math.round(ma)}° vandaan, kies liever een ander doel of een andere nacht.`:hoop?'De maan stoort hier weinig.':em?'Met het LP-filter is dit ondanks de maan goed te doen.':'Het maanlicht kost je hier veel contrast. Bewaar dit object liever voor een donkere nacht.';
  else if(blok)mz='De maan zit je hier niet in de weg.';
  // cijfer 1-10: fotogeniek (45%), hoogte (35%) en tijd (20%), daarna gedempt door het maanlicht

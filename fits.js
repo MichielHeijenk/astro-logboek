@@ -41,7 +41,10 @@ function uitHeader(H,naam=''){const getal=(...k)=>{for(const x of k){const v=par
  const exp=getal('EXPTIME','EXPOSURE')??(+fn?.[3]||null),aantal=getal('STACKCNT')??(+fn?.[1]||1);
  let d=String(H['DATE-OBS']||'').trim();if(d&&!/Z|[+-]\d\d:?\d\d$/.test(d))d+=d.includes('T')?'Z':'T00:00:00Z';const t=Date.parse(d.replace(/(\.\d{3})\d+/,'$1'));
  const lat=getal('SITELAT'),lon=getal('SITELONG'),rond=x=>x==null?null:Math.round(x*100)/100;
- return{obj,geraden,ra,dec,exp,aantal,totaal:getal('LIVETIME')??(exp?exp*aantal:null),start:isFinite(t)?t:null,filter:String(H.FILTER||'').trim(),lat:rond(lat),lon:rond(lon),temp:getal('CCD-TEMP'),gain:getal('GAIN'),toestel:String(H.INSTRUME||H.TELESCOP||'').trim(),los:H.STACKCNT==null&&!fn}}
+ const totaal=getal('LIVETIME')??(exp?exp*aantal:null),jd=x=>Math.round((x-2440587.5)*864e5),b=getal('EXPSTART'),e=getal('EXPEND');
+ // Siril bewaart begin en einde; een stapel uit de Seestar-app krijgt alleen het tijdstip waarop hij klaar was
+ let tijd={start:isFinite(t)?t:null};if(b>2.4e6&&e>b&&b%1&&e%1&&e-b<30)tijd={start:jd(b),eind:jd(e)};else tijd=herstelTijd({...tijd,totaal,bestand:naam});
+ return{obj,geraden,ra,dec,exp,aantal,totaal,start:tijd.start,eind:tijd.eind??null,geschat:!!tijd.geschat,filter:String(H.FILTER||'').trim(),lat:rond(lat),lon:rond(lon),temp:getal('CCD-TEMP'),gain:getal('GAIN'),toestel:String(H.INSTRUME||H.TELESCOP||'').trim(),los:H.STACKCNT==null&&!fn}}
 // TIFF (8 of 16 bit, of 32 bit kommagetallen; ongecomprimeerd of Deflate), zoals Siril en GraXpert die maken
 async function tiffBeeld(file){const buf=await file.arrayBuffer(),d=new DataView(buf),le=d.getUint16(0)==0x4949,u2=o=>d.getUint16(o,le),u4=o=>d.getUint32(o,le);
  if(![0x4949,0x4d4d].includes(d.getUint16(0))||u2(2)!=42)throw Error('dit is geen TIFF die ik kan lezen');
@@ -61,3 +64,5 @@ async function leesFoto(file){if(/\.tiff?$/i.test(file.name))return tiffBeeld(fi
  try{return await createImageBitmap(file)}catch{throw Error('dit fototype kan niet worden gelezen, gebruik JPG, PNG of TIFF')}}
 // object raden uit een bestandsnaam, bijvoorbeeld IC405_bewerkt.jpg of orionnevel.png
 const uitNaam=s=>{const m=s.match(/(?:^|[^a-z])(M|NGC|IC|SH ?2)[\s_-]*0*(\d+)/i);if(m){const n=normId(m[1]+' '+m[2]);return ALIAS[n]||n}const l=s.toLowerCase().replace(/[^a-zë]/g,'');return CAT.find(o=>o.naam&&l.includes(o.naam.toLowerCase().replace(/[^a-zë]/g,'')))?.id||''};
+// begintijd van een Seestar-stapel schatten: eindtijd min de belichting
+const herstelTijd=o=>o.eind==null&&o.start&&o.totaal>0&&/^(DSO_)?(Stacked|Mosaic)_/i.test(o.bestand||'')?{...o,start:o.start-o.totaal*1000,eind:o.start,geschat:true}:o;
