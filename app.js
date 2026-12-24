@@ -99,6 +99,24 @@ function nachtpaneel(){$('#t-uit').value=uur(tijdstip());const dag=tijdstip(),D=
  $('#nacht').textContent=(D?`Echt donker van ${uur(D.van)} tot ${uur(D.tot)}. `:'Het wordt deze nacht niet volledig donker. ')+`De maan is ${Math.round(m.licht*100)}% verlicht${m.licht>.6?', kies liever sterrenhopen of het LP-filter bij nevels':''}.`;
  $('#p-titel').textContent='Beste doelen voor '+nl(dag,{weekday:'long',day:'numeric',month:'long'});$('#p-nacht').textContent=$('#nacht').textContent;vraag()}
 
+// ---------- weer
+let weer=null,weerFout=false,weerVoor='';
+async function laadWeer(){weerVoor=plek.lat+','+plek.lon;const voor=weerVoor;try{const w=await haalWeer(plek);if(voor!=weerVoor)return;weer=w;weerFout=false}catch{if(voor!=weerVoor)return;weer=null;weerFout=true}teken()}
+const startNacht=()=>{const d=new Date(Date.now()-(new Date().getHours()<8?864e5:0));d.setHours(12,0,0,0);return d};
+const zin=O=>O.tekst||(O.kan==2?`Helder genoeg van ongeveer ${uur(O.van)} tot ${uur(O.tot)}.`:O.kan==1?`Er is kans op opklaringen tussen ${uur(O.van)} en ${uur(O.tot)}.`:`Fotograferen lukt niet: ${O.reden}.`);
+function toonWeer(){if(weerVoor!=plek.lat+','+plek.lon){laadWeer();return}
+ const dag=tijdstip(),D=donker(dag,plek),O=weer&&oordeelNacht(weer.uren,D),vandaag=startNacht(),kort=$('#weerkort'),V=weer&&oordeelNacht(weer.uren,donker(vandaag,plek));
+ kort.hidden=!V;if(V){kort.className='k'+V.kan;kort.replaceChildren(el('i',{class:'stip'}),el('span',{},el('b',{},`Vannacht: ${V.titel.toLowerCase()}. `),zin(V)))}
+ $('#weer-vak').hidden=!O;const st=$('#weer-stand');st.hidden=!!O&&!weer.oud;
+ st.textContent=weerFout?'Het weer kon niet worden opgehaald. Controleer je internetverbinding.':!weer?'Het weer wordt opgehaald.':weer.oud?`Geen verbinding. Dit is de verwachting van ${uur(weer.op)}.`:'Voor deze nacht is er geen verwachting. Die gaat tot een week vooruit.';
+ if(O){const k=$('#weer-kop');k.className='k'+O.kan;k.replaceChildren(el('b',{},O.titel),el('p',{},zin(O)));
+  $('#weer-uren').replaceChildren(...O.uren.map(u=>{const i=el('i');i.style.setProperty('--h',Math.round(u.wolk)+'%');return el('div',{class:'s'+u.staat,role:'img','aria-label':`${uur(u.t)}: ${Math.round(u.wolk)}% bewolking${u.nat?', regen':''}${u.mist?', mist':''}`},el('b',{},Math.round(u.wolk)+'%'),i,nl(u.t,{hour:'2-digit'}).replace(/\D/g,''),el('br'),u.nat?'regen':u.mist?'mist':'')}));
+  $('#weer-feiten').replaceChildren(...(O.uren.length?[['Gemiddelde bewolking',Math.round(O.gem)+'%'],['Windstoten',`tot ${Math.round(O.vlaag)} km/u`+(O.vlaag>60?', te hard':O.vlaag>40?', zet hem uit de wind':'')],['Dauw',O.dauw>=99?null:O.dauw<3?'grote kans, verwarming aan':O.dauw<5?'kans op dauw':'weinig kans'],['Zekerheid',O.modellen>1&&(O.kan||O.reden=='het is te bewolkt')?`${O.eens} van ${O.modellen} weermodellen ${O.eens==1?'verwacht':'verwachten'} dit`:null]]:[]).filter(x=>x[1]).map(([x,y])=>el('div',{},el('dt',{},x),el('dd',{},y))))}
+ $('#nachten').replaceChildren(...Array.from({length:7},(_,i)=>{const d=new Date(vandaag);d.setDate(d.getDate()+i);const s=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),o=weer&&oordeelNacht(weer.uren,donker(d,plek)),mn=maan(+d+432e5);
+  return el('button',{class:o?'k'+o.kan:'','aria-pressed':String($('#t-dag').value==s),onclick:()=>{$('#t-dag').value=s;aantalDoelen=8;teken()}},el('span',{},o&&el('i',{class:'stip'}),i?nl(d,{weekday:'short',day:'numeric'}):'Vannacht'),el('small',{},o?o.titel:'Onbekend',el('br'),`maan ${Math.round(mn.licht*100)}%`))}))}
+$('#weerkort').onclick=()=>{const d=startNacht();$('#t-dag').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());location.hash='nachtplan'};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!weer||Date.now()-weer.op>18e5))laadWeer()});addEventListener('online',()=>laadWeer());
+
 // ---------- nachtplan met telescoopinstellingen
 let eq=false,aantalDoelen=8;try{eq=localStorage.getItem('stand')=='eq'}catch{}$('#p-stand').value=eq?'eq':'az';
 $('#p-soort').append(el('option',{value:''},'Alles'),...Object.entries(TYPEN).filter(([k])=>k!='x').map(([k,v])=>el('option',{value:k},v)));
@@ -109,9 +127,9 @@ const cijferblok=A=>el('span',{class:'cijfer'},el('b',{},cijfertekst(A)),' '+oor
 const delenblok=A=>el('div',{class:'delen'},...A.delen.map(([n,x])=>{const i=el('i');i.style.setProperty('--w',Math.round(x*100)+'%');return el('div',{role:'img','aria-label':`${n}: ${Math.round(x*100)} van 100`},n,i)}));
 function instellingen(o,A){const b=A.blok,te=A.vrij<A.doel,min=m=>duur(m*60);
  return[el('dl',{class:'inst'},...[['Filter',A.filter,A.filter=='LP aan'?'Lichtvervuilingsfilter aan':'Lichtvervuilingsfilter uit'],['Belichting',A.sec+' s',`per opname, ±${Math.round(A.doel*60/A.sec/10)*10} stuks`],['Totale tijd',min(A.doel),te&&A.vrij?`deze nacht ${min(A.vrij)}, verdeel over meer nachten`:'of langer'],['Kader',A.kader[0],A.kader[1]]].map(([a,c,d])=>el('div',{},el('dt',{},a),el('dd',{},c,el('small',{},d))))),
- el('p',{},b?`Begin om ${uur(b.van)} en ga door tot ${uur(b.tot)}. `:'Staat deze nacht niet hoog genoeg tijdens het donker. ',A.tekst+' '+A.maan)]}
+ el('p',{},b?`Begin om ${uur(b.van)} en ga door tot ${uur(b.tot)}. `:'Staat deze nacht niet hoog genoeg tijdens het donker. ',A.tekst+' '+A.maan+(b?.wolk!=null?` Verwachte bewolking in dit blok: ${Math.round(b.wolk)}%.`:''))]}
 function nachtplan(){$('#p-dag').value=$('#t-dag').value;const dag=tijdstip(),D=donker(dag,plek),gedaan=new Set(ops.map(o=>o.obj)),ook=$('#p-ook').checked,so=$('#p-soort').value;
- const l=D?CAT.filter(o=>o.t!='x'&&(!so||o.t==so)&&(ook||!gedaan.has(o.id))).map(o=>({o,h:top_(o,D)[0],A:advies(o,D,plek,eq)})).filter(x=>x.A.blok).sort((a,b)=>b.A.cijfer-a.A.cijfer):[];
+ const l=D?CAT.filter(o=>o.t!='x'&&(!so||o.t==so)&&(ook||!gedaan.has(o.id))).map(o=>({o,h:top_(o,D)[0],A:advies(o,D,plek,eq,weer?.uren)})).filter(x=>x.A.blok).sort((a,b)=>b.A.cijfer-a.A.cijfer):[];
  $('#p-lijst').replaceChildren(...l.slice(0,aantalDoelen).map(({o,h,A})=>{const had=van(o.id).reduce((a,x)=>a+(x.totaal||0),0);
   return el('article',{class:'doel'},schets(A),el('div',{},el('div',{class:'kopje'},el('h3',{},o.naam||o.id),cijferblok(A)),el('p',{class:'zacht'},[o.naam&&o.id,TYPEN[o.t],`tot ${Math.round(h)}° hoog`,had&&`al ${duur(had)} belicht`,wens.has(o.id)&&'op je lijst'].filter(Boolean).join(', '))),el('div',{class:'onder'},delenblok(A),...instellingen(o,A),el('button',{class:'kaal',style:'padding-left:0',onclick:()=>open(o.id)},'Open objectpagina')))}));
  if(!l.length)$('#p-lijst').append(el('p',{class:'zacht'},D?'Geen doelen gevonden met deze keuze.':'Het wordt deze nacht niet volledig donker. Kies een andere avond.'));$('#p-meer').hidden=l.length<=aantalDoelen}
@@ -151,7 +169,7 @@ function objectpagina(){const id=openId;if(!id)return;const c=plaats(id),l=van(i
  const D=donker(tijdstip(),plek);let pl='';if(c){const mh=90-Math.abs(plek.lat-c.dec),[h,t]=top_(c,D);pl=mh<5?`Komt vanaf ${plek.naam} nauwelijks boven de horizon.`:D&&h>10?`Staat in de nacht van ${nl(tijdstip(),{day:'numeric',month:'long'})} het hoogst om ${uur(t)}: ${Math.round(h)}°.`:`Staat in de nacht van ${nl(tijdstip(),{day:'numeric',month:'long'})} te laag of het is niet donker genoeg.`;if(mh>=5){
   let b=null;const j=new Date();for(let i=0;i<12;i++){const x=new Date(j.getFullYear(),j.getMonth()+i,15,12),DD=donker(x,plek);if(!DD)continue;const mid=(DD.van+DD.tot)/2,hh=hoogte(c,mid,plek);if(!b||hh>b[0])b=[hh,x]}if(b)pl+=` De beste maand is ${nl(b[1],{month:'long'})}.`}}
  $('#o-plan').textContent=pl;
- {const k=info(id);$('#o-inst').replaceChildren(...(k&&90-Math.abs(plek.lat-k.dec)>=5?[el('h3',{},'Instellingen voor je Seestar'),...(A=>[A.blok&&el('p',{},'Cijfer voor deze nacht: ',cijferblok(A)),...instellingen(k,A)].filter(Boolean))(advies(k,D,plek,eq))]:[]))}
+ {const k=info(id);$('#o-inst').replaceChildren(...(k&&90-Math.abs(plek.lat-k.dec)>=5?[el('h3',{},'Instellingen voor je Seestar'),...(A=>[A.blok&&el('p',{},'Cijfer voor deze nacht: ',cijferblok(A)),...instellingen(k,A)].filter(Boolean))(advies(k,D,plek,eq,weer?.uren))]:[]))}
  $('#o-knoppen').replaceChildren(...[o&&el('button',{class:'hoofd',onclick:()=>{doel=o;$('#o-file').click()}},o.bewerkt?'Bewerkte foto vervangen':'Bewerkte foto toevoegen'),o&&el('button',{onclick:()=>formulier(o)},'Gegevens aanpassen'),el('button',{class:o?'':'hoofd',onclick:()=>formulier(null,id)},'Opname toevoegen'),!l.length&&info(id)&&el('button',{onclick:()=>(wens.has(id)?wis('wensen/'+id):schrijf('wensen/'+id,{sinds:Date.now()})).catch(foutje)},wens.has(id)?'Van mijn lijst halen':'Op mijn lijst zetten'),c&&view=='hemelkaart'&&el('button',{onclick:()=>{$('#d-object').close();naarObject(id)}},'Toon op kaart'),o&&el('button',{class:'kaal',onclick:()=>verwijder(o)},'Verwijderen')].filter(Boolean))}
 const foutje=e=>toast('Dat is niet gelukt: '+(e?.message||'onbekende fout'));
 async function verwijder(o){try{await wis('opnames/'+o.id);const{id,...rest}=o;if(!van(o.obj).filter(x=>x.id!=o.id).length)$('#d-object').close();toast('Opname verwijderd',()=>schrijf('opnames/'+id,o).catch(foutje),()=>[o.foto,o.thumb,o.ruw,o.ruwThumb].forEach(wisBlob))}catch(e){foutje(e)}}
@@ -232,7 +250,7 @@ $('#i-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   for(const w of d.wensen||[])if(BYID[w]&&!wens.has(w))await schrijf('wensen/'+w,{sinds:Date.now()});toast(`${n} geïmporteerd, ${s} overgeslagen`)}catch(x){foutje(x)}};
 
 // ---------- tekenen
-function teken(){if(view=='hemelkaart'||view=='nachtplan')nachtpaneel();if(view=='nachtplan')nachtplan();if(view=='logboek')logboek();if(view=='voortgang')voortgang();if($('#d-object').open)objectpagina();$('#plekken').replaceChildren(...[...new Set([plek.naam,...ops.map(o=>o.plek)])].filter(Boolean).map(p=>el('option',{value:p})))}
+function teken(){if(view=='hemelkaart'||view=='nachtplan'){nachtpaneel();toonWeer()}if(view=='nachtplan')nachtplan();if(view=='logboek')logboek();if(view=='voortgang')voortgang();if($('#d-object').open)objectpagina();$('#plekken').replaceChildren(...[...new Set([plek.naam,...ops.map(o=>o.plek)])].filter(Boolean).map(p=>el('option',{value:p})))}
 $('#objecten').append(...CAT.map(o=>el('option',{value:o.naam?`${o.id} ${o.naam}`:o.id})));
 const W=['obj','start','exp','aantal','filter','plek','bortle','ster','bewerking','notitie'],hot=window.claude?.hot;
 hot?.snapshot?.(()=>$('#d-form').open?{op:bewerk,w:W.map(k=>$('#w-'+k).value)}:{});

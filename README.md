@@ -3,7 +3,7 @@
 Een persoonlijk logboek voor foto's van de Seestar S50. Het draait volledig in de browser, werkt ook zonder internet en bewaart gegevens in een eigen, private GitHub-repository.
 
 - **Hemelkaart:** draaibare planisfeer met je foto's op hun plek aan de hemel
-- **Nachtplan:** de beste doelen per nacht, met cijfer en telescoopinstellingen
+- **Nachtplan:** of het helder genoeg wordt, en de beste doelen per nacht met cijfer en telescoopinstellingen
 - **Logboek:** bewerkte foto's naast het origineel, met gegevens uit de FITS-header
 - **Voortgang:** alle 110 Messier-objecten en belichtingsuren per maand
 
@@ -25,6 +25,7 @@ Zet de sleutel nooit in een bestand in de repository. Raak je een apparaat kwijt
 | `sterrenkunde.js` | stand van zon, maan en objecten |
 | `fits.js` | FITS- en TIFF-bestanden lezen, automatische stretch |
 | `advies.js` | telescoopinstellingen en cijfer per nacht |
+| `weer.js` | verwachting van Open-Meteo (KNMI en drie andere modellen) en oordeel per nacht |
 | `opslag.js` | IndexedDB en synchronisatie met de GitHub API |
 | `app.js` | schermen en bediening |
 | `sw.js` | app beschikbaar zonder internet |

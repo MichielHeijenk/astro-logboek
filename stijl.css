@@ -61,3 +61,11 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12p
 .velden{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}.velden .breed{grid-column:1/-1}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--diep);border-radius:10px;padding:6px 8px 6px 18px;display:flex;gap:10px;align-items:center;border:0;margin:0;width:max-content;max-width:calc(100vw - 24px);inset-block-start:auto;min-height:48px}#toast:not(:popover-open){display:none}#toast{pointer-events:none}#toast button{pointer-events:auto;background:none;color:#9c2416;font-weight:600}
 @media(max-width:600px){.velden{grid-template-columns:1fr 1fr}.concept{grid-template-columns:84px minmax(0,1fr)}}
+
+/* weer */
+.scroll{overflow-x:auto}
+.stip{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--acc);flex:none}.k1 .stip{background:#f0cf7a}.k2 .stip{background:#7fdcae}
+#weerkort{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 16px;background:var(--diep)}#weerkort:hover{background:var(--vlak)}
+#weer{background:var(--diep);border-radius:14px;padding:20px;margin-top:18px}#weer-kop{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}#weer-kop b{font-size:46px;line-height:1;font-weight:700}#weer-kop.k0 b{color:var(--acc)}#weer-kop.k1 b{color:#f0cf7a}#weer-kop.k2 b{color:#7fdcae}#weer-kop p{flex:1 1 260px;font-size:19px;line-height:1.35}
+#weer-uren{display:flex;gap:4px;margin:20px 0 16px;padding-bottom:4px}#weer-uren>div{flex:1 0 38px;text-align:center;font-size:14px;color:var(--zacht)}#weer-uren i{display:flex;align-items:flex-end;height:74px;background:var(--vlak);border-radius:5px;overflow:hidden;margin:4px 0}#weer-uren i::before{content:"";width:100%;height:var(--h);background:#93aeb3}#weer-uren .s2 i{outline:2px solid #7fdcae;outline-offset:-2px}#weer-uren .s1 i{outline:2px solid #f0cf7a;outline-offset:-2px}#weer-uren b{color:var(--ink);font-weight:500}
+#nachten{display:flex;gap:8px;margin-top:10px;padding:3px}#nachten button{flex:1 0 98px;text-align:left;padding:10px 12px;background:var(--diep)}#nachten button:hover{background:var(--vlak)}#nachten [aria-pressed=true]{outline:2px solid var(--ink)}#nachten span{display:flex;align-items:center;gap:7px;font-weight:600}#nachten small{font-size:14px;color:var(--zacht);font-weight:400}
