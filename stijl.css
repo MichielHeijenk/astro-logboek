@@ -72,7 +72,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12p
 
 /* Messier-overzicht met namen */
 #messier{grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:6px}
-#messier button{aspect-ratio:auto;height:92px;padding:8px;display:flex;align-items:flex-end;text-align:left}
+#messier button{aspect-ratio:auto;height:92px;padding:7px 6px;display:flex;align-items:flex-end;text-align:left}
 #messier span,#messier img+span{position:relative;left:auto;bottom:auto;display:block;width:100%}
-#messier b{display:block;font-size:17px;line-height:1.2;color:var(--ink)}#messier small{display:block;font-size:13px;line-height:1.15;font-weight:400;hyphens:auto;overflow-wrap:break-word}
+#messier b{display:block;font-size:17px;line-height:1.2;color:var(--ink)}#messier small{display:block;font-size:13px;line-height:1.15;font-weight:400;hyphens:manual;overflow-wrap:break-word}
 #messier .ja b{color:inherit}#messier img{filter:brightness(.72)}
