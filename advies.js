@@ -12,10 +12,12 @@ function maakNacht(D,p,uren=null,nu=0){const uit=[];if(!D)return uit;const vanaf
  for(let t=D.van;t<=D.tot;t+=6e5){if(t<vanaf)continue;const u=uren?.find(u=>t>=u.t&&t<u.t+36e5);if(u&&!u.staat)continue;const m=maan(t);uit.push({t,m,op:hoogte(m,t,p)>0,wolk:u?.wolk??null})}return uit}
 const maanScore=(o,m,op)=>{if(!op)return 1;const refl=REFLECTIE.has(o.id),g=!refl&&'obx'.includes(o.t)?.15:'nps'.includes(o.t)&&!refl?.4:.95,ma=afstand(m,o);return k01(1-m.licht*g*(1-ma/200)-(ma<25&&m.licht>.35?.4:0))};
 // o = object, N = tijdvakken uit maakNacht, p = plek, eq = equatoriaal opgesteld
-function advies(o,N,p,eq){
+// rest = resterende minuten van een eigen belichtingsdoel
+function advies(o,N,p,eq,rest=0){
  const[a,b]=(MAAT[o.id]||'10').split('x').map(Number),gr=Math.max(a,b||a),kl=Math.min(a,b||a),refl=REFLECTIE.has(o.id),em='nps'.includes(o.t)&&!refl,hoop=!refl&&(o.t=='o'||o.t=='b'||o.t=='x'),vlak=o.mag+2.5*Math.log10(Math.max(.5,gr*kl));
  let doel=o.t=='o'||o.t=='x'?30:o.t=='b'?60:o.t=='p'?90:o.t=='g'?(o.mag<8?120:o.mag<9.3?180:240):refl?180:o.mag<=6.5&&gr<100&&o.mag<5.5?90:210;
  if(o.id=='M42')doel=60;if(o.id=='M45')doel=120;if(o.id=='M1')doel=120;if(o.id=='M27')doel=60;
+ if(rest)doel=Math.max(20,Math.ceil(rest/10)*10);
  // reeksen waarin het object vrij en hoog genoeg staat, en daarin het beste blok
  const punten=N.map(x=>({...x,h:hoogte(o,x.t,p),az:azimut(o,x.t,p)})),goed=punten.filter(x=>x.h>=minHoogte(x.az)),achter=goed.length&&punten.some(x=>x.h>=25&&horizonBij(x.az)+2>x.h),vrij=goed.length*10,wens=Math.max(1,Math.round(doel/10)),reeksen=[];
  for(const x of goed){const l=reeksen.at(-1);l&&x.t-l.at(-1).t<=66e4?l.push(x):reeksen.push([x])}

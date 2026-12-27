@@ -1,7 +1,7 @@
 {
 const $=s=>document.querySelector(s),el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a))if(n.startsWith('on'))e[n]=v;else if(n=='class')e.className=v;else if(v instanceof Promise)v.then(x=>e.setAttribute(n,x)).catch(()=>{});else if(v!=null&&v!==false)e.setAttribute(n,v===true?'':v);e.append(...k.filter(x=>x!=null&&x!==false));return e};
 const KORT={g:'sterrenstelsel',b:'bolhoop',o:'open hoop',n:'nevel',p:'planetaire nevel',s:'supernovarest',x:'overig'};
-let ops=[],wens=new Set(),plek={naam:'Utrecht',lat:52.09,lon:5.12},db=null,assets=null,geladen=false;
+let ops=[],wens=new Set(),doelen=new Map(),plek={naam:'Utrecht',lat:52.09,lon:5.12},db=null,assets=null,geladen=false;
 const lokaal=new Map(); // blob-url's zolang er geen opslag is
 const url=id=>id?(lokaal.get(id)||(window.fotoUrl?window.fotoUrl(id):'/_blob/'+id)):null;
 const nl=(t,o)=>new Intl.DateTimeFormat('nl-NL',o).format(t),pad=n=>String(n).padStart(2,'0'),getal=(n,d=1)=>n.toLocaleString('nl-NL',{maximumFractionDigits:d});
@@ -29,8 +29,8 @@ const vraagKeuze=(titel,tekst,opties)=>new Promise(ja=>{const d=$('#d-vraag');le
  $('#q-knoppen').replaceChildren(...opties.map(([t,v,c])=>el('button',{class:c||'',onclick:()=>{k=v;d.close()}},t)),el('button',{class:'kaal',onclick:()=>d.close()},'Annuleren'));d.onclose=()=>ja(k);d.showModal()});
 
 // ---------- opslag
-const schrijf=async(pad,data)=>{if(db)await db.doc(pad).set(data);else{const[c,id]=pad.split('/');if(c=='opnames'){ops=ops.filter(o=>o.id!=id);ops.push(data)}else if(c=='wensen')wens.add(id);else plek=data;teken()}};
-const wis=async pad=>{if(db)await db.doc(pad).delete();else{const[c,id]=pad.split('/');if(c=='opnames')ops=ops.filter(o=>o.id!=id);else wens.delete(id);teken()}};
+const schrijf=async(pad,data)=>{if(db)await db.doc(pad).set(data);else{const[c,id]=pad.split('/');if(c=='opnames'){ops=ops.filter(o=>o.id!=id);ops.push(data)}else if(c=='wensen')wens.add(id);else if(c=='doelen')doelen.set(id,data.uren);else if(id=='locatie')plek=data;teken()}};
+const wis=async pad=>{if(db)await db.doc(pad).delete();else{const[c,id]=pad.split('/');if(c=='opnames')ops=ops.filter(o=>o.id!=id);else if(c=='doelen')doelen.delete(id);else wens.delete(id);teken()}};
 const bewaarBlob=async b=>{if(assets)return(await assets.upload(b)).id;const id='lokaal-'+Math.random().toString(36).slice(2);lokaal.set(id,URL.createObjectURL(b));return id};
 const wisBlob=id=>{if(id&&assets&&!lokaal.has(id))assets.delete(id).catch(()=>{})};
 async function verbind(){
@@ -41,8 +41,21 @@ async function verbind(){
  melding('');const fout=()=>melding('Het logboek kon niet worden geladen. Herlaad de pagina om het opnieuw te proberen.');
  db.collection('opnames').onSnapshot(s=>{ops=s.docs.map(d=>herstelTijd({...d.data(),id:d.id}));geladen=true;teken()},fout);
  db.collection('wensen').onSnapshot(s=>{wens=new Set(s.docs.map(d=>d.id));teken()},fout);
+ db.collection('doelen').onSnapshot(s=>{doelen=new Map(s.docs.map(d=>[d.id,+d.data().uren]).filter(x=>x[1]>0));teken()},fout);
  db.doc('instellingen/horizon').onSnapshot(s=>{HORIZON=s.exists?geldigeHorizon(s.data().graden):null;toonHorizon();teken()},fout);
  db.doc('instellingen/locatie').onSnapshot(s=>{if(s.exists){plek=s.data();vulPlek();teken()}},fout)}
+
+// ---------- belichtingsdoel per object
+const belicht=id=>van(id).reduce((x,o)=>x+(o.totaal||0),0);
+const doelStand=id=>{const u=doelen.get(id);if(!u)return null;const had=belicht(id),d=u*3600;return{had,doel:d,rest:Math.max(0,d-had),deel:Math.min(1,had/d),klaar:had>=d}};
+const doelTekst=S=>S.klaar?`Gehaald: ${duur(S.had)} van ${duur(S.doel)}`:`${S.had?duur(S.had):'Nog niets'} van ${duur(S.doel)}, nog ${duur(S.rest)}`;
+const doelBalk=S=>{const i=el('i',{class:'doelbalk'+(S.klaar?' klaar':'')});i.style.setProperty('--w',S.deel*100+'%');return i};
+let doelVoor=null;
+function kiesDoel(id){doelVoor=id;const k=info(id),S=doelStand(id),basis=k?Math.max(.5,Math.round(advies(k,[],plek,eq).doel/30)/2):2;$('#g-titel').textContent='Belichtingsdoel voor '+(k?.naam||id);$('#g-uren').value=doelen.get(id)||'';
+ $('#g-tekst').textContent=(belicht(id)?`Je hebt al ${duur(belicht(id))}. `:'')+'Alle opnames van dit object tellen mee, van alle nachten samen.';
+ $('#g-snel').replaceChildren(...[['Goede start',basis],['Mooi detail',basis*2],['Diep',basis*4]].map(([t,u])=>el('button',{type:'button',onclick:()=>$('#g-uren').value=u},`${t}: ${getal(u)} u`)));$('#g-weg').hidden=!S;$('#d-doel').showModal()}
+$('#g-form').onsubmit=async e=>{e.preventDefault();const u=+String($('#g-uren').value).replace(',','.');if(!(u>0&&u<=200))return $('#g-uren').focus();try{await schrijf('doelen/'+doelVoor,{uren:u});$('#d-doel').close();toast('Doel bewaard')}catch(x){foutje(x)}};
+$('#g-weg').onclick=()=>{const id=doelVoor,u=doelen.get(id);wis('doelen/'+id).then(()=>{$('#d-doel').close();toast('Doel verwijderd',()=>schrijf('doelen/'+id,{uren:u}).catch(foutje))},foutje)};
 
 // ---------- eigen horizon
 const geldigeHorizon=g=>Array.isArray(g)&&g.length>=8&&g.length<=360&&g.every(x=>typeof x=='number'&&x>=0&&x<=90)?g:null;
@@ -155,17 +168,21 @@ const delenblok=A=>el('div',{class:'delen'},...A.delen.map(([n,x])=>{const i=el(
 function nachtgegevens(){const dag=avond(),D=donker(dag,plek),O=weer&&D?oordeelNacht(weer.uren,D):null;return{D,O,N:maakNacht(D,plek,O?.kan?weer.uren:null,Date.now())}}
 const tijdvak=b=>b.van<=Date.now()+6e5&&b.tot>Date.now()?`nu tot ${uur(b.tot)}`:`${uur(b.van)} – ${uur(b.tot)}`;
 function instellingen(o,A){const b=A.blok,te=A.vrij<A.doel,min=m=>duur(m*60);
- return[el('dl',{class:'inst'},...[['Filter',A.filter,A.filter=='LP aan'?'Lichtvervuilingsfilter aan':'Lichtvervuilingsfilter uit'],['Belichting',A.sec+' s',`per opname, ±${Math.round(A.doel*60/A.sec/10)*10} stuks`],['Totale tijd',min(A.doel),te&&A.vrij?`deze nacht ${min(A.vrij)}, verdeel over meer nachten`:'of langer'],['Kader',A.kader[0],A.kader[1]]].map(([a,c,d])=>el('div',{},el('dt',{},a),el('dd',{},c,el('small',{},d))))),
+ return[el('dl',{class:'inst'},...[['Filter',A.filter,A.filter=='LP aan'?'Lichtvervuilingsfilter aan':'Lichtvervuilingsfilter uit'],['Belichting',A.sec+' s',`per opname, ±${Math.round(A.doel*60/A.sec/10)*10} stuks`],[bezig(o.id)?'Nog nodig':'Totale tijd',min(A.doel),te&&A.vrij?`deze nacht ${min(A.vrij)}, verdeel over meer nachten`:bezig(o.id)?`voor je doel van ${duur(doelStand(o.id).doel)}`:'of langer'],['Kader',A.kader[0],A.kader[1]]].map(([a,c,d])=>el('div',{},el('dt',{},a),el('dd',{},c,el('small',{},d))))),
  el('p',{},b?(b.van<=Date.now()+6e5&&b.tot>Date.now()?`Je kunt nu beginnen, tot ${uur(b.tot)}. `:`Begin om ${uur(b.van)} en ga door tot ${uur(b.tot)}. `):'Staat deze nacht niet vrij en hoog genoeg in de bruikbare uren. ',A.tekst+' '+A.maan+(b?.wolk!=null?` Verwachte bewolking in dit blok: ${Math.round(b.wolk)}%.`:''))]}
 function nachtplan(){$('#p-dag').value=$('#t-dag').value;const{D,O,N}=nachtgegevens(),gedaan=new Set(ops.map(o=>o.obj)),ook=$('#p-ook').checked,so=$('#p-soort').value,nee=!!O&&!O.kan;
- const l=CAT.filter(o=>o.t!='x'&&(!so||o.t==so)&&(ook||!gedaan.has(o.id))).map(o=>({o,A:advies(o,N,plek,eq)})).filter(x=>x.A.blok).sort((a,b)=>b.A.cijfer-a.A.cijfer);
+ const l=CAT.filter(o=>o.t!='x'&&(!so||o.t==so)&&(ook||!gedaan.has(o.id)||bezig(o.id))).map(o=>({o,A:adviesVoor(o,N)})).filter(x=>x.A.blok).sort((a,b)=>b.A.cijfer+voorrang(b.o.id)-a.A.cijfer-voorrang(a.o.id));
  $('#p-toch').hidden=!nee||toch;$('#p-doelen').hidden=nee&&!toch;planning(nee?[]:maakPlanning(N,l,o=>wens_(o.id)),D,N,nee);
  $('#p-lijst').replaceChildren(...l.slice(0,aantalDoelen).map(({o,A})=>{const had=van(o.id).reduce((a,x)=>a+(x.totaal||0),0),d=el('details',{class:'doel'},
-   el('summary',{},el('span',{class:'cijfer'},el('b',{},cijfertekst(A))),el('span',{class:'wie'},el('b',{},o.naam||o.id),el('small',{},[o.naam&&o.id,KORT[o.t],wens.has(o.id)&&'op je lijst'].filter(Boolean).join(', '))),el('span',{class:'wat'},el('b',{},tijdvak(A.blok)),el('small',{},`${A.filter}, ${A.sec} s`))));
+   el('summary',{},el('span',{class:'cijfer'},el('b',{},cijfertekst(A))),el('span',{class:'wie'},el('b',{},o.naam||o.id),el('small',{},[o.naam&&o.id,bezig(o.id)?`doel: nog ${duur(doelStand(o.id).rest)}`:KORT[o.t],wens.has(o.id)&&'op je lijst'].filter(Boolean).join(', '))),el('span',{class:'wat'},el('b',{},tijdvak(A.blok)),el('small',{},`${A.filter}, ${A.sec} s`))));
   const vul=()=>{if(d.children.length>1)return;d.append(el('div',{class:'meer'},schets(A),el('div',{},el('p',{class:'zacht'},[oordeel(A.cijfer)[0].toUpperCase()+oordeel(A.cijfer).slice(1),`tot ${Math.round(A.blok.max)}° hoog`,had&&`al ${duur(had)} belicht`].filter(Boolean).join(', ')),delenblok(A),...instellingen(o,A),el('button',{class:'kaal',style:'padding-left:0',onclick:()=>open(o.id)},'Open objectpagina'))))};
   if(openDoelen.has(o.id)){d.open=true;vul()}d.ontoggle=()=>{d.open?(openDoelen.add(o.id),vul()):openDoelen.delete(o.id)};return d}));
  if(!l.length)$('#p-lijst').append(el('p',{class:'zacht'},!D?'Het wordt deze nacht niet volledig donker. Kies een andere avond.':N.length?'Geen doelen gevonden met deze keuze.':'Deze nacht is (bijna) voorbij. Kies een andere avond.'));$('#p-meer').hidden=l.length<=aantalDoelen}
-const wens_=id=>wens.has(id)?1.25:1;
+const bezig=id=>{const S=doelStand(id);return!!S&&!S.klaar};
+// objecten met een open doel krijgen voorrang, het meest als ze bijna klaar zijn; het cijfer zelf verandert niet
+const voorrang=id=>bezig(id)?.6+.9*doelStand(id).deel:0;
+const adviesVoor=(o,N)=>advies(o,N,plek,eq,bezig(o.id)?doelStand(o.id).rest/60:0);
+const wens_=id=>(wens.has(id)?1.25:1)*(bezig(id)?1.2+.3*doelStand(id).deel:1);
 // avondplanning als tijdlijn
 function planning(L,D,N,nee){const v=$('#p-planning');v.hidden=nee||!D||!L.length;if(v.hidden)return;const van_=L[0].van,tot=L.at(-1).tot,b=t=>(t-van_)/(tot-van_)*100;
  $('#pl-balk').replaceChildren(...L.map((x,i)=>{const d=el('span',{},String(i+1));d.style.left=b(x.van)+'%';d.style.width=b(x.tot)-b(x.van)+'%';return d}));
@@ -184,11 +201,16 @@ $('#f-zoek').oninput=$('#f-soort').onchange=$('#f-sort').onchange=logboek;
 
 // ---------- voortgang
 const staaf=(n,w,t)=>{const i=el('i');i.style.setProperty('--w',w+'%');return el('div',{class:'staaf'},el('span',{},n),i,el('span',{},t))};
-function voortgang(){const g=new Set(ops.map(o=>o.obj)),m=CAT.filter(o=>o.m&&g.has(o.id)).length,s=ops.reduce((a,o)=>a+(o.totaal||0),0),n=new Set(ops.filter(o=>o.start).map(o=>nacht(o.start))).size;
+const tegelNaam=s=>s.replace(/(\S{3})(stelsel|nevel|hoop)\b/g,'$1\u00AD$2');
+function voortgang(){const D=[...doelen.keys()].map(id=>[id,doelStand(id)]).sort((x,y)=>x[1].klaar-y[1].klaar||y[1].deel-x[1].deel);$('#v-doelen').hidden=!D.length;
+ $('#doellijst').replaceChildren(...D.map(([id,S])=>el('button',{onclick:()=>open(id)},el('span',{class:'wie'},el('b',{},info(id)?.naam||id),el('small',{},(info(id)?.naam?id+', ':'')+doelTekst(S))),el('b',{class:'uur'},S.klaar?'Gehaald':Math.round(S.deel*100)+'%'),doelBalk(S))));
+ const A=[...new Set(ops.map(o=>o.obj))].filter(id=>!info(id)?.m).map(id=>[id,belicht(id)]).sort((x,y)=>y[1]-x[1]);$('#v-andere').hidden=!A.length;$('#an-titel').textContent=`${A.length} ${A.length==1?'ander object':'andere objecten'}`;
+ $('#andere').replaceChildren(...A.map(([id,t])=>{const b=beste(id);return el('button',{class:'ja','aria-label':`${naam(id)}, ${duur(t)}`,onclick:()=>open(id)},b&&el('img',{src:url(b.thumb),alt:'',loading:'lazy'}),el('span',{},el('b',{},info(id)?.naam?tegelNaam(info(id).naam):id),el('small',{},(info(id)?.naam?id+', ':'')+duur(t))))}));
+const g=new Set(ops.map(o=>o.obj)),m=CAT.filter(o=>o.m&&g.has(o.id)).length,s=ops.reduce((a,o)=>a+(o.totaal||0),0),n=new Set(ops.filter(o=>o.start).map(o=>nacht(o.start))).size;
  $('#cijfers').replaceChildren(...[[g.size,g.size==1?'object':'objecten'],[getal(s/3600),'uur belicht'],[n,n==1?'nacht':'nachten'],[ops.length,ops.length==1?'opname':'opnames']].map(([a,b])=>el('div',{},el('b',{},String(a)),b)));
  const kan=new Set(CAT.filter(o=>o.m&&haalbaar(o,plek)).map(o=>o.id));$('#m-titel').textContent=`${m} van de 110 Messier-objecten`;
  $('#m-uitleg').textContent=`Vanaf jouw plek zijn er ${kan.size} haalbaar. De gedimde komen nooit ${HORIZON?'vrij van je horizon of boven 25':'boven 30'} graden, net als in het nachtplan.`;
- $('#messier').replaceChildren(...CAT.filter(o=>o.m).map(o=>{const b=beste(o.id);return el('button',{class:(g.has(o.id)?'ja ':'')+(kan.has(o.id)?'':'laag'),title:naam(o.id),'aria-label':naam(o.id)+(g.has(o.id)?', vastgelegd':kan.has(o.id)?', nog niet vastgelegd':', niet haalbaar vanaf jouw plek'),onclick:()=>open(o.id)},b&&el('img',{src:url(b.thumb),alt:'',loading:'lazy'}),el('span',{},el('b',{},o.id),el('small',{},(o.naam||KORT[o.t]).replace(/(\S{3})(stelsel|nevel|hoop)\b/g,'$1\u00AD$2'))))}));
+ $('#messier').replaceChildren(...CAT.filter(o=>o.m).map(o=>{const b=beste(o.id);return el('button',{class:(g.has(o.id)?'ja ':'')+(kan.has(o.id)?'':'laag'),title:naam(o.id),'aria-label':naam(o.id)+(g.has(o.id)?', vastgelegd':kan.has(o.id)?', nog niet vastgelegd':', niet haalbaar vanaf jouw plek'),onclick:()=>open(o.id)},b&&el('img',{src:url(b.thumb),alt:'',loading:'lazy'}),el('span',{},el('b',{},o.id),el('small',{},tegelNaam(o.naam||KORT[o.t]))))}));
  const mnd=[];const d=new Date();for(let i=11;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1),y=+new Date(x.getFullYear(),x.getMonth()+1,1);mnd.push([nl(x,{month:'long',year:'2-digit'}).replace(' ',' ’'),ops.filter(o=>o.start>=+x&&o.start<y).reduce((a,o)=>a+(o.totaal||0),0)])}
  const mx=Math.max(1,...mnd.map(x=>x[1]));$('#g-maand').replaceChildren(...mnd.map(([a,b])=>staaf(a,b/mx*100,b?getal(b/3600)+' u':'–')));
  const st=Object.entries(TYPEN).map(([k,v])=>[v,[...g].filter(id=>(info(id)?.t||'x')==k).length]),sx=Math.max(1,...st.map(x=>x[1]));$('#g-soort').replaceChildren(...st.map(([a,b])=>staaf(a.replace('Bolvormige sterrenhoop','Bolhoop'),b/sx*100,String(b))))}
@@ -199,16 +221,39 @@ function open(id,op){versie='nu';openId=id;openOp=op||van(id)[0]?.id;objectpagin
 function objectpagina(){const id=openId;if(!id)return;const c=plaats(id),l=van(id),o=l.find(x=>x.id==openOp)||l[0];openOp=o?.id;
  $('#o-titel').textContent=naam(id);const tot=l.reduce((a,x)=>a+(x.totaal||0),0);
  $('#o-sub').textContent=[info(id)&&TYPEN[info(id).t],info(id)&&'magnitude '+getal(info(id).mag),l.length&&`${l.length} ${l.length==1?'opname':'opnames'}, samen ${duur(tot)}`].filter(Boolean).join(', ')||'Nog niet vastgelegd';
- const fo=versie=='ruw'&&o?.ruw||o?.versies?.[versie]?.foto||o?.foto,keuzes=o?[...(o.ruw||o.versies?.length?[[o.bewerkt?'Bewerkt':'Foto','nu']]:[]),...(o.versies||[]).map((x,i)=>['Eerdere versie'+(o.versies.length>1?' '+(o.versies.length-i):''),i]),...(o.ruw?[['Origineel','ruw']]:[])]:[];$('#o-groot').hidden=!fo;if($('#o-groot').dataset.f!=fo){$('#o-groot').dataset.f=fo;$('#o-groot').replaceChildren(...(fo?[el('img',{src:url(fo),alt:`${naam(id)}, ${datum(o.start)}`})]:[]))}
- $('#o-keuze').hidden=!keuzes.length;$('#o-keuze').replaceChildren(...keuzes.map(([t,v])=>el('button',{'aria-pressed':String(versie===v),onclick:()=>{versie=v;objectpagina()}},t)));
+ const fo=versie=='ruw'&&o?.ruw||o?.versies?.[versie]?.foto||o?.foto,keuzes=o?[...(o.ruw||o.versies?.length?[[o.bewerkt?'Bewerkt':'Foto','nu']]:[]),...(o.versies||[]).map((x,i)=>['Eerdere versie'+(o.versies.length>1?' '+(o.versies.length-i):''),i]),...(o.ruw?[['Origineel','ruw']]:[])]:[];$('#o-groot').hidden=!fo;if($('#o-groot').dataset.f!=(fo||'')){$('#o-groot').dataset.f=fo||'';$('#o-groot').replaceChildren(...(fo?[el('button',{'aria-label':'Foto op volledig scherm',onclick:()=>toonGroot(openId,openOp)},el('img',{src:url(fo),alt:`${naam(id)}, ${datum(o.start)}`}))]:[]))}
+ $('#o-keuze').hidden=!fo;$('#o-keuze').replaceChildren(...keuzes.map(([t,v])=>el('button',{'aria-pressed':String(versie===v),onclick:()=>{versie=v;objectpagina()}},t)),...(fo?[el('button',{onclick:()=>toonGroot(id,o.id)},'Volledig scherm')]:[]),...(keuzes.length>1?[el('button',{onclick:()=>toonGroot(id,o.id,true)},'Vergelijken')]:[]));
  $('#o-strook').hidden=l.length<2;$('#o-strook').replaceChildren(...l.map(x=>el('button',{'aria-pressed':String(x.id==openOp),onclick:()=>{openOp=x.id;versie='nu';objectpagina()}},beeld(x.thumb,''),datum(x.start),el('br'),duur(x.totaal))));
  const I=$('#o-info');I.replaceChildren();if(o){const eind=o.eind||(o.start&&o.start+(o.totaal||0)*1000),half=o.start&&(o.start+eind)/2,m=half&&maan(half),p={lat:o.lat??plek.lat,lon:o.lon??plek.lon},r=[['Vastgelegd',o.start?datum(o.start)+', '+(o.geschat?'ongeveer ':'')+uur(o.start)+(eind-o.start>3e5?' tot '+uur(eind):''):'Onbekend'],['Totale belichting',duur(o.totaal)+(o.aantal&&o.exp?` (${o.aantal} × ${getal(o.exp)} s)`:'')],['Filter',o.filter],['Locatie',o.plek],['Bortle-klasse',o.bortle],m&&['Maan',`${Math.round(m.licht*100)}% verlicht`+(hoogte(m,half,p)<0?', onder de horizon':c?`, op ${Math.round(afstand(m,c))}° afstand`:'')],c&&o.start&&['Hoogte object',Math.round(hoogte(c,half,p))+'° halverwege'],['Sensortemperatuur',o.temp!=null&&getal(o.temp)+' °C'],['Bewerking',o.bewerking],['Waardering',o.ster&&o.ster+' van 5']].filter(x=>x&&x[1]);
   I.append(el('dl',{},...r.map(([a,b])=>el('div',{},el('dt',{},a),el('dd',{},String(b))))));if(o.notitie){const n=el('p',{},o.notitie);n.style.cssText='margin-top:16px;white-space:pre-wrap;max-width:68ch';I.append(n)}}
  const{D,N}=nachtgegevens();let pl='';if(c){const mh=90-Math.abs(plek.lat-c.dec),[h,t]=top_(c,D);pl=mh<5?`Komt vanaf ${plek.naam} nauwelijks boven de horizon.`:D&&h>10?`Staat in de nacht van ${nl(avond(),{day:'numeric',month:'long'})} het hoogst om ${uur(t)}: ${Math.round(h)}°.`:`Staat in de nacht van ${nl(avond(),{day:'numeric',month:'long'})} te laag of het is niet donker genoeg.`;if(mh>=5){
   let b=null;const j=new Date();for(let i=0;i<12;i++){const x=new Date(j.getFullYear(),j.getMonth()+i,15,12),DD=donker(x,plek);if(!DD)continue;const mid=(DD.van+DD.tot)/2,hh=hoogte(c,mid,plek);if(!b||hh>b[0])b=[hh,x]}if(b)pl+=` De beste maand is ${nl(b[1],{month:'long'})}.`}}
  $('#o-plan').textContent=pl;
- {const k=info(id);$('#o-inst').replaceChildren(...(k&&90-Math.abs(plek.lat-k.dec)>=5?[el('h3',{},'Instellingen voor je Seestar'),...(A=>[A.blok&&el('p',{},'Cijfer voor deze nacht: ',cijferblok(A)),...instellingen(k,A)].filter(Boolean))(advies(k,N,plek,eq))]:[]))}
+ {const S=doelStand(id),mag=/^[\w-]+$/.test(id);$('#o-doel').hidden=!mag;$('#o-doel').replaceChildren(el('div',{class:'rij',style:'justify-content:space-between'},el('div',{},el('h3',{},'Belichtingsdoel'),el('p',{class:'zacht'},S?doelTekst(S):'Stel in hoeveel uur je wilt verzamelen. Het nachtplan houdt er dan rekening mee.')),el('button',{onclick:()=>kiesDoel(id)},S?'Aanpassen':'Doel instellen')),...(S?[doelBalk(S)]:[]))}
+ {const k=info(id);$('#o-inst').replaceChildren(...(k&&90-Math.abs(plek.lat-k.dec)>=5?[el('h3',{},'Instellingen voor je Seestar'),...(A=>[A.blok&&el('p',{},'Cijfer voor deze nacht: ',cijferblok(A)),...instellingen(k,A)].filter(Boolean))(adviesVoor(k,N))]:[]))}
  $('#o-knoppen').replaceChildren(...[o&&el('button',{class:'hoofd',onclick:()=>{doel=o;$('#o-file').click()}},o.bewerkt?'Nieuwe bewerking toevoegen':'Bewerkte foto toevoegen'),o&&el('button',{onclick:()=>formulier(o)},'Gegevens aanpassen'),el('button',{class:o?'':'hoofd',onclick:()=>formulier(null,id)},'Opname toevoegen'),!l.length&&info(id)&&el('button',{onclick:()=>(wens.has(id)?wis('wensen/'+id):schrijf('wensen/'+id,{sinds:Date.now()})).catch(foutje)},wens.has(id)?'Van mijn lijst halen':'Op mijn lijst zetten'),c&&view=='hemelkaart'&&el('button',{onclick:()=>{$('#d-object').close();naarObject(id)}},'Toon op kaart'),o&&el('button',{class:'kaal',onclick:()=>verwijder(o)},'Verwijderen')].filter(Boolean))}
+// ---------- foto op volledig scherm: inzoomen, slepen en twee versies vergelijken
+const gz={k:1,x:0,y:0,v:new Map(),lijst:[],a:0,b:-1};
+function toonGroot(id,op,vergelijk=false){const o=ops.find(x=>x.id==op);if(!o)return;
+ gz.lijst=[[o.bewerkt?'Bewerkt':'Foto',o.foto,'nu'],...(o.versies||[]).map((x,i)=>['Eerdere versie'+(o.versies.length>1?' '+(o.versies.length-i):''),x.foto,i]),...(o.ruw?[['Origineel',o.ruw,'ruw']]:[])].filter(x=>x[1]);
+ gz.a=vergelijk?0:Math.max(0,gz.lijst.findIndex(x=>x[2]===versie));gz.b=vergelijk?gz.lijst.length-1:-1;gz.k=1;gz.x=gz.y=0;$('#gr-titel').textContent=info(o.obj)?.naam||o.obj;$('#gr-schuif').value=50;tekenGroot();$('#d-beeld').showModal();plaatsGroot()}
+function tekenGroot(){const L=gz.lijst,verg=gz.b>=0,A=$('#gr-a'),B=$('#gr-b');A.src='';$('#gr-let').hidden=true;
+ const zet=(img,f)=>Promise.resolve(url(f)).then(u=>{img.src=u;return img.decode()}).catch(()=>{});B.hidden=$('#gr-lijn').hidden=$('#gr-schuif').hidden=$('#gr-namen').hidden=!verg;A.alt=L[gz.a][0];
+ const w=[zet(A,L[gz.a][1])];if(verg){w.push(zet(B,L[gz.b][1]));B.alt=L[gz.b][0];$('#gr-links').textContent=L[gz.a][0];$('#gr-rechts').textContent=L[gz.b][0]}
+ Promise.all(w).then(()=>{if(gz.b>=0&&A.naturalWidth&&B.naturalWidth)$('#gr-let').hidden=Math.abs(A.naturalWidth/A.naturalHeight/(B.naturalWidth/B.naturalHeight)-1)<.03});
+ $('#gr-knoppen').replaceChildren(...L.map(([t],i)=>el('button',{'aria-pressed':String(verg?gz.b==i||gz.a==i:gz.a==i),onclick:()=>{if(verg&&i!=gz.a){gz.b=i}else{gz.a=i;gz.b=-1}tekenGroot();plaatsGroot()}},t)),...(L.length>1?[el('button',{class:verg?'':'hoofd',onclick:()=>{if(verg)gz.b=-1;else{gz.b=gz.a==L.length-1?0:L.length-1;if(gz.a>gz.b)[gz.a,gz.b]=[gz.b,gz.a]}tekenGroot();plaatsGroot()}},verg?'Stop vergelijken':'Vergelijken')]:[]))}
+function plaatsGroot(){const V=$('#gr-vak'),w=V.clientWidth,h=V.clientHeight,mx=w*(gz.k-1)/2,my=h*(gz.k-1)/2;gz.x=Math.max(-mx,Math.min(mx,gz.x));gz.y=Math.max(-my,Math.min(my,gz.y));const T=`translate(${gz.x}px,${gz.y}px) scale(${gz.k})`,s=+$('#gr-schuif').value/100;
+ $('#gr-a').style.transform=$('#gr-b').style.transform=T;const px=((w*s-w/2-gz.x)/gz.k+w/2)/w*100;$('#gr-b').style.clipPath=`inset(0 0 0 ${Math.max(0,Math.min(100,px))}%)`;$('#gr-lijn').style.left=s*100+'%';V.style.cursor=gz.k>1?'grab':'default'}
+const zoomGroot=(f,x=0,y=0)=>{const n=Math.max(1,Math.min(8,gz.k*f));f=n/gz.k;gz.x=x-(x-gz.x)*f;gz.y=y-(y-gz.y)*f;gz.k=n;plaatsGroot()};
+{const V=$('#gr-vak'),mid=(x,y)=>{const b=V.getBoundingClientRect();return[x-b.left-b.width/2,y-b.top-b.height/2]};let laatste=0;
+ V.onpointerdown=e=>{V.setPointerCapture(e.pointerId);gz.v.set(e.pointerId,[e.clientX,e.clientY]);gz.weg=0};
+ V.onpointermove=e=>{const o=gz.v.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];gz.weg+=Math.hypot(n[0]-o[0],n[1]-o[1]);
+  if(gz.v.size==2){const q=[...gz.v].find(([k])=>k!=e.pointerId)[1];zoomGroot(Math.hypot(n[0]-q[0],n[1]-q[1])/Math.max(1,Math.hypot(o[0]-q[0],o[1]-q[1])),...mid((n[0]+q[0])/2,(n[1]+q[1])/2))}
+  else if(gz.k>1){gz.x+=n[0]-o[0];gz.y+=n[1]-o[1];plaatsGroot()}else if(gz.b>=0){const b=V.getBoundingClientRect();$('#gr-schuif').value=(n[0]-b.left)/b.width*100;plaatsGroot()}gz.v.set(e.pointerId,n)};
+ V.onpointerup=V.onpointercancel=e=>{const was=gz.v.delete(e.pointerId);if(!was||e.type!='pointerup'||gz.weg>8||gz.v.size)return;if(e.timeStamp-laatste<320){gz.k>1?(gz.k=1,gz.x=gz.y=0,plaatsGroot()):zoomGroot(2.5,...mid(e.clientX,e.clientY));laatste=0}else laatste=e.timeStamp};
+ V.addEventListener('wheel',e=>{e.preventDefault();zoomGroot(Math.exp(-e.deltaY*.0015),...mid(e.clientX,e.clientY))},{passive:false})}
+$('#gr-schuif').oninput=()=>plaatsGroot();$('#gr-in').onclick=()=>zoomGroot(1.6);$('#gr-uit').onclick=()=>zoomGroot(1/1.6);addEventListener('resize',()=>{if($('#d-beeld').open)plaatsGroot()});
+
 const foutje=e=>toast('Dat is niet gelukt: '+(e?.message||'onbekende fout'));
 const fotosVan=o=>[o.foto,o.thumb,o.ruw,o.ruwThumb,...(o.versies||[]).flatMap(x=>[x.foto,x.thumb])].filter(Boolean);
 async function verwijder(o){try{await wis('opnames/'+o.id);const{id,...rest}=o;if(!van(o.obj).filter(x=>x.id!=o.id).length)$('#d-object').close();toast('Opname verwijderd',()=>schrijf('opnames/'+id,o).catch(foutje),()=>fotosVan(o).forEach(wisBlob))}catch(e){foutje(e)}}
@@ -283,12 +328,12 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{i
 const vulPlek=()=>{if(document.activeElement?.closest('#instel'))return;$('#i-naam').value=plek.naam;$('#i-lat').value=plek.lat;$('#i-lon').value=plek.lon};
 $('#instel').onsubmit=e=>{e.preventDefault();schrijf('instellingen/locatie',{naam:$('#i-naam').value.trim(),lat:+$('#i-lat').value,lon:+$('#i-lon').value}).then(()=>toast('Locatie bewaard'),foutje)};
 const lever=async(filename,data)=>{const d=await window.claude?.use?.('downloads').catch(()=>null);if(!d)return toast('Downloaden kan hier niet');try{await d.save({filename,data})}catch(e){if(!/declin|cancel|abort/i.test(e?.code+e?.message))foutje(e)}};
-$('#e-json').onclick=()=>lever('astro-logboek.json',JSON.stringify({versie:1,opnames:ops,wensen:[...wens],locatie:plek,horizon:HORIZON},null,1));
+$('#e-json').onclick=()=>lever('astro-logboek.json',JSON.stringify({versie:1,opnames:ops,wensen:[...wens],locatie:plek,horizon:HORIZON,doelen:Object.fromEntries(doelen)},null,1));
 // volledige reservekopie: alle gegevens plus de foto's in een bestand
 const dataUrl=b=>new Promise((ja,nee)=>{const f=new FileReader();f.onload=()=>ja(f.result);f.onerror=()=>nee(Error('foto is niet leesbaar'));f.readAsDataURL(b)});
 const fotoData=async id=>{const u=await url(id);try{const a=await fetch(u);if(!a.ok)throw 0;return await dataUrl(await a.blob())}catch{const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);return c.toDataURL('image/jpeg',.95)}};
 $('#e-vol').onclick=async e=>{const b=e.target,t=b.textContent,ids=[...new Set(ops.flatMap(fotosVan))],fotos={};let mis=0;b.disabled=true;for(const[i,id]of ids.entries()){b.textContent=`Foto ${i+1} van ${ids.length}`;try{fotos[id]=await fotoData(id)}catch{mis++}}
- b.disabled=false;b.textContent=t;if(mis)toast(`Let op: ${mis} foto's konden niet worden meegenomen`);await lever('astro-reservekopie.json',JSON.stringify({versie:2,opnames:ops,wensen:[...wens],locatie:plek,horizon:HORIZON,fotos}))};
+ b.disabled=false;b.textContent=t;if(mis)toast(`Let op: ${mis} foto's konden niet worden meegenomen`);await lever('astro-reservekopie.json',JSON.stringify({versie:2,opnames:ops,wensen:[...wens],locatie:plek,horizon:HORIZON,doelen:Object.fromEntries(doelen),fotos}))};
 $('#e-csv').onclick=()=>{const k=['obj','start','totaal','aantal','exp','filter','plek','bortle','ra','dec','temp','gain','ster','bewerking','notitie','bestand'],q=v=>{let s=String(v??'');if(typeof v=='string'&&/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};lever('astro-logboek.csv','\ufeff'+[k.join(';'),...ops.map(o=>k.map(x=>q(x=='start'&&o.start?new Date(o.start).toISOString():typeof o[x]=='number'?String(o[x]).replace('.',','):o[x])).join(';'))].join('\r\n'))};
 $('#i-json').onclick=()=>$('#i-file').click();
 $('#i-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());const hz=geldigeHorizon(d.horizon);if(hz){await schrijf('instellingen/horizon',{graden:hz});if(!d.opnames)return toast('Horizon bewaard')}if(!Array.isArray(d.opnames))throw Error('dit bestand bevat geen opnames');const ids=new Set(ops.map(o=>o.id)),T=v=>typeof v=='string'?v.slice(0,5000):'',N=v=>typeof v=='number'&&isFinite(v)?v:null;let n=0,s=0;
@@ -297,6 +342,7 @@ $('#i-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
    for(const k of['foto','thumb','ruw','ruwThumb']){const b=o[k]&&d.fotos?.[o[k]];if(typeof b=='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(b)){const s=atob(b.split(',')[1]),u=Uint8Array.from(s,c=>c.charCodeAt(0));o[k]=await bewaarBlob(new Blob([u],{type:b.slice(5,b.indexOf(';'))}))}else if(o[k]&&window.fotoUrl)o[k]=null}if(Array.isArray(r.versies)&&d.fotos){o.versies=[];for(const x of r.versies.slice(0,20)){const y={op:N(x?.op)};for(const k of['foto','thumb']){const b=d.fotos[x?.[k]];if(typeof b=='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(b))y[k]=await bewaarBlob(new Blob([Uint8Array.from(atob(b.split(',')[1]),c=>c.charCodeAt(0))],{type:b.slice(5,b.indexOf(';'))}))}if(y.foto)o.versies.push(y)}}
    await schrijf('opnames/'+id,o)}
   const L=d.locatie;if(window.fotoUrl&&L&&N(L.lat)!=null&&N(L.lon)!=null&&T(L.naam))await schrijf('instellingen/locatie',{naam:T(L.naam),lat:L.lat,lon:L.lon});
+  for(const[x,u]of Object.entries(d.doelen||{}))if(/^[\w-]{1,40}$/.test(x)&&u>0&&u<=200&&!doelen.has(x))await schrijf('doelen/'+x,{uren:+u});
   for(const w of d.wensen||[])if(BYID[w]&&!wens.has(w))await schrijf('wensen/'+w,{sinds:Date.now()});toast(`${n} geïmporteerd, ${s} overgeslagen`)}catch(x){foutje(x)}};
 
 // ---------- tekenen
