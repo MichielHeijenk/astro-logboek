@@ -7,9 +7,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icoon-192.png"><link rel="apple-touch-icon" href="icoon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="stijl.css?v=8">
+<link rel="stylesheet" href="stijl.css?v=10">
+<script src="nachtstand.js?v=10"></script>
 </head><body>
-<header><div class="wrap"><h1>Astro-logboek</h1><nav aria-label="Onderdelen"><a href="#hemelkaart">Hemelkaart</a><a href="#nachtplan">Nachtplan</a><a href="#logboek">Logboek</a><a href="#voortgang">Voortgang</a><a href="#beheer">Beheer</a></nav><button class="hoofd" id="b-toevoegen">Opnames toevoegen</button></div></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="roodfilter" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .45 .1 0 0  .02 .03 .01 0 0  .01 .02 0 0 0  0 0 0 1 0"/></filter></svg>
+<header><div class="wrap"><h1>Astro-logboek</h1><nav aria-label="Onderdelen"><a href="#hemelkaart"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 9l4 3 4-4M12 12l-1 5"/></svg>Hemelkaart</a><a href="#nachtplan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A8 8 0 1 1 10 5a6.5 6.5 0 0 0 9 9.500z"/></svg>Nachtplan</a><a href="#logboek"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-2 4 4"/></svg>Logboek</a><a href="#voortgang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Voortgang</a><a href="#beheer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg>Beheer</a></nav><button id="b-rood" aria-pressed="false" aria-label="Rode nachtstand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.500"/><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/></svg><span class="lang">Nachtstand</span><span class="kort">Rood</span></button><button class="hoofd" id="b-toevoegen" aria-label="Opnames toevoegen"><span class="lang">Opnames toevoegen</span><span class="kort">Toevoegen</span></button></div></header>
 <div id="melding" role="status" hidden></div>
 <main>
 <section id="v-hemelkaart"><div class="wrap" style="display:block;padding-bottom:12px"><button id="weerkort" hidden></button></div><div class="wrap">
@@ -21,18 +23,20 @@
 </div></section>
 <section id="v-nachtplan" hidden><div class="wrap"><h2 id="p-titel"></h2><p id="p-nacht" class="zacht" style="margin-top:6px;max-width:72ch"></p>
 <div id="weer" role="region" aria-label="Weer deze nacht"><p id="weer-stand" class="zacht">Het weer wordt opgehaald.</p><div id="weer-vak" hidden><div id="weer-kop"></div><div class="scroll" id="weer-uren"></div><dl id="weer-feiten"></dl></div></div>
-<h3 style="margin-top:24px">De komende nachten</h3><div class="scroll" id="nachten"></div>
+<div id="p-planning" hidden><h3>Avondplanning</h3><p class="zacht klein">Deze volgorde levert samen het meeste op. Tussen twee doelen zit 10 minuten om opnieuw te richten.</p><div id="pl-balk" aria-hidden="true"></div><ol id="pl-lijst"></ol></div>
+<h3 style="margin-top:28px">De komende nachten</h3><div class="scroll" id="nachten"></div>
 <h3 style="margin-top:28px">Doelen en instellingen</h3>
-<div id="p-balk"><label>Avond<input type="date" id="p-dag"></label><label>Opstelling<select id="p-stand"><option value="az">Alt-az (standaard)</option><option value="eq">EQ-modus</option></select></label><label>Soort<select id="p-soort"></select></label><label class="rij"><input type="checkbox" id="p-ook">Ook wat ik al heb</label></div>
-<p id="p-basis"><b>Voor elk doel:</b> zet de telescoop waterpas, zet de dauwverwarming aan en laat alle losse opnames bewaren, zodat je later zelf kunt stapelen. Stel opnieuw scherp als het flink afkoelt.</p>
-<div id="p-lijst" style="margin-top:22px"></div><button id="p-meer">Meer doelen tonen</button>
-<p class="zacht klein" style="margin-top:28px;max-width:72ch">Het cijfer telt hoe mooi het object op een Seestar-foto wordt (45%, een inschatting op basis van helderheid, grootte en bekendheid), de hoogte tijdens de beste uren (35%) en of er genoeg tijd is (20%). Storend maanlicht trekt het cijfer omlaag. Het weer staat er los van en bepaalt wel de begintijd: die valt zo veel mogelijk in de helderste uren.</p><p class="zacht klein" style="margin-top:10px;max-width:72ch">De instellingen zijn startwaarden, gebaseerd op de specificaties van de S50 en ervaringen van gebruikers. De rechthoek is het beeld van je Seestar, de ovaal de grootte van het object op dezelfde schaal. De stand van het object kan anders zijn.</p><p class="zacht klein" style="margin-top:10px">Weergegevens: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a> (KNMI, ICON, ECMWF en Météo-France). Voor seeing en transparantie: <a href="https://telescoopweer.nl/" style="color:inherit">Telescoopweer</a>.</p></div></section>
+<button id="p-toch" style="margin-top:12px" hidden>Toch doelen bekijken, voor als het opklaart</button>
+<div id="p-doelen"><div id="p-balk"><label>Avond<input type="date" id="p-dag"></label><label>Opstelling<select id="p-stand"><option value="az">Alt-az</option><option value="eq">EQ-modus</option></select></label><label>Soort<select id="p-soort"></select></label><label class="rij"><input type="checkbox" id="p-ook">Ook wat ik al heb</label></div>
+<div id="p-lijst"></div><button id="p-meer">Meer doelen tonen</button></div>
+<details id="p-basis"><summary>Voor elk doel</summary><p>Zet de telescoop waterpas, zet de dauwverwarming aan en laat alle losse opnames bewaren, zodat je later zelf kunt stapelen. Stel opnieuw scherp als het flink afkoelt.</p></details>
+<p class="zacht klein" style="margin-top:28px;max-width:72ch">Het cijfer telt hoe mooi het object op een Seestar-foto wordt (45%, een inschatting op basis van helderheid, grootte en bekendheid), de hoogte tijdens de beste uren (35%) en of er genoeg tijd is (20%). Storend maanlicht en bewolking trekken het cijfer omlaag. Je ziet alleen doelen die vrij staan in uren die nog komen en niet te bewolkt zijn.</p><p class="zacht klein" style="margin-top:10px;max-width:72ch">De instellingen zijn startwaarden, gebaseerd op de specificaties van de S50 en ervaringen van gebruikers. De rechthoek is het beeld van je Seestar, de ovaal de grootte van het object op dezelfde schaal. De stand van het object kan anders zijn.</p><p class="zacht klein" style="margin-top:10px">Weergegevens: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a> (KNMI, ICON, ECMWF en Météo-France). Voor seeing en transparantie: <a href="https://telescoopweer.nl/" style="color:inherit">Telescoopweer</a>.</p></div></section>
 <section id="v-logboek" hidden><div class="wrap">
 <div id="filters"><label>Zoeken<input id="f-zoek" type="search" placeholder="Object, locatie of notitie"></label><label>Soort<select id="f-soort"></select></label><label>Volgorde<select id="f-sort"><option value="nieuw">Nieuwste eerst</option><option value="oud">Oudste eerst</option><option value="lang">Langst belicht</option><option value="ster">Hoogste waardering</option></select></label></div>
 <div id="galerij" class="galerij"></div>
 <div id="leeg" class="leeg" hidden><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="140" fill="#143b43"/><g fill="none" stroke="#2b5a62" stroke-width="1.5"><circle cx="150" cy="150" r="47"/><circle cx="150" cy="150" r="94"/></g><path d="M98 78 126 138 118 206 187 212 171 141 190 88M126 138 148 145 171 141" fill="none" stroke="#a9c9c7" stroke-width="1.5"/><g fill="#f4f0e4"><circle cx="98" cy="78" r="7"/><circle cx="190" cy="88" r="5"/><circle cx="126" cy="138" r="5"/><circle cx="148" cy="145" r="5"/><circle cx="171" cy="141" r="5"/><circle cx="118" cy="206" r="4"/><circle cx="187" cy="212" r="7"/></g><circle cx="150" cy="178" r="13" fill="none" stroke="#ff7566" stroke-width="4"/></svg><div><h2>Je eerste foto wacht op een plek</h2><p>Kies je bewerkte foto en het FITS-bestand van je Seestar. Object, datum, belichting en locatie komen uit de FITS.</p><button class="hoofd" data-toevoegen>Opnames toevoegen</button></div></div>
 </div></section>
-<section id="v-voortgang" hidden><div class="wrap"><div id="cijfers"></div><h2 id="m-titel"></h2><p class="zacht" style="margin-top:6px">Gedimd: komt vanaf jouw locatie niet hoger dan 15 graden.</p><div id="messier"></div><div class="twee"><div><h3>Belichting per maand</h3><div id="g-maand"></div></div><div><h3>Vastgelegde objecten per soort</h3><div id="g-soort"></div></div></div></div></section>
+<section id="v-voortgang" hidden><div class="wrap"><div id="cijfers"></div><h2 id="m-titel"></h2><p class="zacht" id="m-uitleg" style="margin-top:6px"></p><div id="messier"></div><div class="twee"><div><h3>Belichting per maand</h3><div id="g-maand"></div></div><div><h3>Vastgelegde objecten per soort</h3><div id="g-soort"></div></div></div></div></section>
 <section id="v-beheer" hidden><div class="wrap" style="max-width:760px;margin:0 auto;display:grid;gap:44px">
 <form id="gh-form" style="display:grid;gap:14px"><h2>Opslag in GitHub</h2><p class="zacht">Koppel een eigen privérepository. Je opnames en foto's staan dan veilig online en zijn op al je apparaten gelijk.</p>
 <div id="gh-velden" style="display:grid;gap:14px"><label>Repository<input id="gh-repo" placeholder="gebruikersnaam/astro-data" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Toegangssleutel<input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_…"></label><p class="zacht klein">De sleutel blijft in deze browser. Gebruik er een die alleen bij deze ene repository kan.</p><div><button class="hoofd" id="gh-koppel">Koppelen</button></div></div>
@@ -50,13 +54,14 @@
 <dialog id="d-form" aria-labelledby="f-titel"><form class="dlg" id="form" novalidate><div class="kop"><h2 id="f-titel"></h2><button type="button" data-dicht>Annuleren</button></div>
 <div class="velden"><label class="breed">Object<input id="w-obj" list="objecten" required></label><label>Datum en tijd<input id="w-start" type="datetime-local"></label><label>Seconden per opname<input id="w-exp" type="number" min="0" step="any"></label><label>Aantal opnames<input id="w-aantal" type="number" min="0"></label><label>Filter<input id="w-filter" list="filterlijst" placeholder="IRCUT of LP"></label><label>Locatie<input id="w-plek" list="plekken"></label><label>Bortle-klasse (1–9)<input id="w-bortle" type="number" min="1" max="9"></label><label>Waardering<select id="w-ster"><option value="">Geen</option><option value="1">1 van 5</option><option value="2">2 van 5</option><option value="3">3 van 5</option><option value="4">4 van 5</option><option value="5">5 van 5</option></select></label>
 <label class="breed">Bewerking<input id="w-bewerking" placeholder="Bijvoorbeeld Siril, GraXpert"></label><label class="breed">Notitie<textarea id="w-notitie" rows="3"></textarea></label><label class="breed">Bewerkte foto (JPG, PNG, TIFF of FITS)<input id="w-foto" type="file"></label></div><p id="w-fout" class="let" role="alert" hidden></p><div><button class="hoofd" id="w-klaar">Bewaren</button></div></form></dialog>
+<dialog id="d-vraag" aria-labelledby="q-titel"><div class="dlg"><h2 id="q-titel"></h2><p id="q-tekst"></p><div class="rij" id="q-knoppen"></div></div></dialog>
 <datalist id="filterlijst"><option>IRCUT</option><option>LP</option></datalist>
 <div id="toast" popover="manual" role="status"><span></span><button hidden>Ongedaan maken</button></div>
-<script src="catalogus.js?v=8"></script>
-<script src="sterrenkunde.js?v=8"></script>
-<script src="fits.js?v=8"></script>
-<script src="advies.js?v=8"></script>
-<script src="weer.js?v=8"></script>
-<script src="opslag.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="catalogus.js?v=10"></script>
+<script src="sterrenkunde.js?v=10"></script>
+<script src="fits.js?v=10"></script>
+<script src="advies.js?v=10"></script>
+<script src="weer.js?v=10"></script>
+<script src="opslag.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body></html>

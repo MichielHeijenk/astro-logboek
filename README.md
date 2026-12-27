@@ -27,6 +27,7 @@ Zet de sleutel nooit in een bestand in de repository. Raak je een apparaat kwijt
 | `advies.js` | telescoopinstellingen en cijfer per nacht |
 | `weer.js` | verwachting van Open-Meteo (KNMI en drie andere modellen) en oordeel per nacht |
 | (instelling) | eigen horizon: importeer `{"horizon": [graden per richting vanaf noord]}` |
+| `nachtstand.js` | rood scherm voor bij de telescoop |
 | `opslag.js` | IndexedDB en synchronisatie met de GitHub API |
 | `app.js` | schermen en bediening |
 | `sw.js` | app beschikbaar zonder internet |

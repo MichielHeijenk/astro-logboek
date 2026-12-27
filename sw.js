@@ -1,5 +1,5 @@
 // Bewaart de app zelf op het apparaat, zodat hij ook zonder internet opent. Je gegevens lopen hier niet langs.
-const NAAM='astro-app-v8',APP=['./','index.html','stijl.css','catalogus.js','sterrenkunde.js','fits.js','advies.js','weer.js','opslag.js','app.js','manifest.webmanifest','icoon-192.png','icoon-512.png'];
+const NAAM='astro-app-v10',APP=['./','index.html','stijl.css','nachtstand.js','catalogus.js','sterrenkunde.js','fits.js','advies.js','weer.js','opslag.js','app.js','manifest.webmanifest','icoon-192.png','icoon-512.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(NAAM).then(c=>c.addAll(APP.map(u=>new Request(u,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('astro-app-')&&x!=NAAM).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET')return;

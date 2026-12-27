@@ -19,3 +19,7 @@ let HORIZON=null;
 const horizonBij=az=>{if(!HORIZON)return 0;const n=HORIZON.length,x=mod(az,360)/360*n,i=Math.floor(x);return HORIZON[i%n]*(1-x+i)+HORIZON[(i+1)%n]*(x-i)};
 // laagste bruikbare hoogte: 30 graden, of 25 als bekend is wat er in de weg staat (met 2 graden marge)
 const minHoogte=az=>HORIZON?Math.max(25,horizonBij(az)+2):30;
+// komt een object ooit vrij en hoog genoeg te staan op deze plek?
+const haalbaar=(o,p)=>{for(let H=-180;H<180;H+=3){const h=Math.asin(sin(o.dec)*sin(p.lat)+cos(o.dec)*cos(p.lat)*cos(H))/R,az=mod(Math.atan2(-sin(H)*cos(o.dec),sin(o.dec)*cos(p.lat)-cos(o.dec)*sin(p.lat)*cos(H))/R,360);if(h>=minHoogte(az))return true}return false};
+// opkomst en ondergang van de maan tussen twee middagen
+function maanTijden(dag,p){const a=new Date(dag);a.setHours(12,0,0,0);let op=null,onder=null,vorig=null;for(let t=+a;t<=+a+864e5;t+=3e5){const h=hoogte(maan(t),t,p);if(vorig!=null){if(vorig<0&&h>=0)op??=t;if(vorig>=0&&h<0)onder??=t}vorig=h}return{op,onder}}
