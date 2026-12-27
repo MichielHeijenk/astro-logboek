@@ -1,0 +1,15 @@
+{
+  "name": "astro-logboek",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lint": "eslint .",
+    "opmaak": "prettier --write js sw.js test"
+  },
+  "prettier": {
+    "printWidth": 110,
+    "singleQuote": true,
+    "arrowParens": "avoid"
+  }
+}

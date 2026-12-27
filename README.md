@@ -17,22 +17,39 @@ Een persoonlijk logboek voor foto's van de Seestar S50. Het draait volledig in d
 
 Zet de sleutel nooit in een bestand in de repository. Raak je een apparaat kwijt, trek de sleutel dan in op GitHub.
 
+Verloopt je sleutel, maak dan een nieuwe en kies *Beheer > Sleutel vervangen*. Wat nog niet verstuurd was, gaat daarna alsnog mee.
+
 ## Hoe het werkt
 
-| Bestand | Taak |
+Gewone JavaScript-modules, zonder framework en zonder bouwstap: wat in deze map staat, is wat de browser laadt.
+
+| Map | Taak |
 |---|---|
-| `catalogus.js` | Messier-objecten, andere doelen en sterrenbeelden |
-| `sterrenkunde.js` | stand van zon, maan en objecten |
-| `fits.js` | FITS- en TIFF-bestanden lezen, automatische stretch |
-| `advies.js` | telescoopinstellingen en cijfer per nacht |
-| `weer.js` | verwachting van Open-Meteo (KNMI en drie andere modellen) en oordeel per nacht |
-| (instelling) | eigen horizon: importeer `{"horizon": [graden per richting vanaf noord]}` |
-| `nachtstand.js` | rood scherm voor bij de telescoop |
-| `opslag.js` | IndexedDB en synchronisatie met de GitHub API |
-| `app.js` | schermen en bediening |
+| `js/main.js`, `js/updates.js` | opstarten, navigatie, nieuwe versies |
+| `js/basis/` | hulpjes voor pagina, tekst en slepen/zoomen; `acties.js` laat schermen elkaar openen |
+| `js/hemel/` | catalogus, objectnamen, stand van zon, maan en objecten |
+| `js/plan/` | weer, cijfers, instellingen, avondplanning; `telescoop.js` beschrijft het toestel |
+| `js/beeld/` | FITS, TIFF en foto's lezen en verkleinen |
+| `js/opslag/` | IndexedDB (`db.js`), GitHub-API (`github.js`), gelijkzetten (`sync.js`), en wat de rest gebruikt (`opslag.js`) |
+| `js/model/` | het record van een opname, gedeelde staat, reservekopie |
+| `js/schermen/` | een bestand per scherm of venster |
 | `sw.js` | app beschikbaar zonder internet |
 | `scripts/seestar_scan.py` | map met FITS-bestanden naar SQLite en JSON |
 
 Wijzigingen komen eerst in IndexedDB en in een wachtrij, en gaan daarna naar GitHub. Bij een conflict wint de laatst verstuurde wijziging. De geschiedenis van alle wijzigingen blijft in Git staan.
 
-Lokaal draaien: `python -m http.server` in deze map en open `http://localhost:8000`.
+Een eigen horizon importeer je bij Beheer als `{"horizon": [graden per richting, vanaf noord met de klok mee]}`.
+
+## Ontwikkelen
+
+- **Lokaal draaien:** `python -m http.server` in deze map en open `http://localhost:8000`.
+- **Testen:** `node --test` (Node 22 of nieuwer, geen pakketten nodig). De opslag wordt getest tegen een nagemaakte GitHub.
+- **Publiceren:** `python scripts/versie.py`, daarna committen en pushen. Dat script hoogt de versie op en werkt de bestandslijst in `sw.js` bij; zonder die stap merken apparaten de wijziging niet op.
+
+### Uitbreiden
+
+- **Nieuw scherm:** een bestand in `js/schermen/` dat zich aanmeldt met `bijVerandering()`, een sectie in `index.html` en een regel in `main.js`.
+- **Nieuw object:** een regel in `js/hemel/catalogus.js`. Een object dat beweegt krijgt een functie `positie(tijd)`; de berekeningen houden daar rekening mee.
+- **Andere telescoop:** een profiel in `js/plan/telescoop.js`.
+- **Nieuw veld bij een opname:** voeg het toe in `js/model/opname.js` en maak het optioneel. Oude records worden niet omgezet, en onbekende velden blijven bewaard.
+- **Vaste namen:** de database `astro-logboek`, de vakken daarin, de sleutels in localStorage en de paden in de datarepository. Daar staan bestaande gegevens onder.

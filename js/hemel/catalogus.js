@@ -1,5 +1,5 @@
 // Catalogus: 110 Messier-objecten + populaire Seestar-doelen. nr|RA u m.m|Dec g m|magnitude|sterrenbeeld (J2000)
-const MESSIER=`1|05 34.5|+22 01|8.4|Tau
+const MESSIER = `1|05 34.5|+22 01|8.4|Tau
 2|21 33.5|-00 49|6.5|Aqr
 3|13 42.2|+28 23|6.2|CVn
 4|16 23.6|-26 32|5.6|Sco
@@ -109,7 +109,7 @@ const MESSIER=`1|05 34.5|+22 01|8.4|Tau
 108|11 11.5|+55 40|10.0|UMa
 109|11 57.6|+53 23|9.8|UMa
 110|00 40.4|+41 41|8.5|And`;
-const EXTRA=`NGC7000|20 58.8|+44 20|4|Cyg|n|Noord-Amerikanevel
+const EXTRA = `NGC7000|20 58.8|+44 20|4|Cyg|n|Noord-Amerikanevel
 IC5070|20 50.8|+44 21|8|Cyg|n|Pelikaannevel
 NGC6960|20 45.7|+30 43|7|Cyg|s|Sluiernevel (west)
 NGC6992|20 56.4|+31 43|7|Cyg|s|Sluiernevel (oost)
@@ -145,19 +145,109 @@ NGC4631|12 42.1|+32 32|9.2|CVn|g|Walvisstelsel
 NGC6543|17 58.6|+66 38|8.1|Dra|p|Kattenoognevel
 NGC7293|22 29.6|-20 48|7.3|Aqr|p|Helixnevel
 NGC253|00 47.6|-25 17|7.6|Scl|g|Beeldhouwerstelsel`;
-const NAMEN={1:'Krabnevel',6:'Vlinderhoop',7:'Hoop van Ptolemaeus',8:'Lagunenevel',11:'Wilde-eendenhoop',13:'Herculeshoop',16:'Adelaarsnevel',17:'Omeganevel',20:'Trifidnevel',24:'Sagittarius-sterwolk',27:'Halternevel',31:'Andromedastelsel',33:'Driehoekstelsel',42:'Orionnevel',43:'Nevel van De Mairan',44:'Kribbe',45:'Plejaden',51:'Draaikolkstelsel',57:'Ringnevel',63:'Zonnebloemstelsel',64:'Zwarte-oogstelsel',76:'Kleine Halternevel',81:'Stelsel van Bode',82:'Sigaarstelsel',83:'Zuidelijk Windmolenstelsel',97:'Uilnevel',101:'Windmolenstelsel',102:'Spoelstelsel (NGC 5866)',104:'Sombrerostelsel'};
-const TYPEN={g:'Sterrenstelsel',b:'Bolvormige sterrenhoop',o:'Open sterrenhoop',n:'Nevel',p:'Planetaire nevel',s:'Supernovarest',x:'Overig'};
-const SOORT={};
-const zet=(t,l)=>l.forEach(n=>SOORT[n]=t);
-zet('b',[2,3,4,5,9,10,12,13,14,15,19,22,28,30,53,54,55,56,62,68,69,70,71,72,75,79,80,92,107]);
-zet('o',[6,7,11,18,21,23,25,26,29,34,35,36,37,38,39,41,44,45,46,47,48,50,52,67,93,103]);
-zet('p',[27,57,76,97]);zet('s',[1]);zet('n',[8,16,17,20,42,43,78]);zet('x',[24,40,73]);
-const hm=s=>{const[a,b]=s.split(' ');return(+a+b/60)*15},dm=s=>{const n=s[0]=='-'?-1:1,[a,b]=s.slice(1).split(' ');return n*(+a+b/60)};
-const CAT=[...MESSIER.split('\n').map(r=>{const[n,ra,de,m,c]=r.split('|');return{id:'M'+n,m:+n,ra:hm(ra),dec:dm(de),mag:+m,con:c,t:SOORT[n]||'g',naam:NAMEN[n]||''}}),
-...EXTRA.split('\n').map(r=>{const[id,ra,de,m,c,t,naam]=r.split('|');return{id,ra:hm(ra),dec:dm(de),mag:+m,con:c,t,naam}})];
-const BYID=Object.fromEntries(CAT.map(o=>[o.id,o]));
+const NAMEN = {
+  1: 'Krabnevel',
+  6: 'Vlinderhoop',
+  7: 'Hoop van Ptolemaeus',
+  8: 'Lagunenevel',
+  11: 'Wilde-eendenhoop',
+  13: 'Herculeshoop',
+  16: 'Adelaarsnevel',
+  17: 'Omeganevel',
+  20: 'Trifidnevel',
+  24: 'Sagittarius-sterwolk',
+  27: 'Halternevel',
+  31: 'Andromedastelsel',
+  33: 'Driehoekstelsel',
+  42: 'Orionnevel',
+  43: 'Nevel van De Mairan',
+  44: 'Kribbe',
+  45: 'Plejaden',
+  51: 'Draaikolkstelsel',
+  57: 'Ringnevel',
+  63: 'Zonnebloemstelsel',
+  64: 'Zwarte-oogstelsel',
+  76: 'Kleine Halternevel',
+  81: 'Stelsel van Bode',
+  82: 'Sigaarstelsel',
+  83: 'Zuidelijk Windmolenstelsel',
+  97: 'Uilnevel',
+  101: 'Windmolenstelsel',
+  102: 'Spoelstelsel (NGC 5866)',
+  104: 'Sombrerostelsel',
+};
+export const SOORTEN = {
+  g: 'Sterrenstelsel',
+  b: 'Bolvormige sterrenhoop',
+  o: 'Open sterrenhoop',
+  n: 'Nevel',
+  p: 'Planetaire nevel',
+  s: 'Supernovarest',
+  x: 'Overig',
+};
+export const SOORT_KORT = {
+  g: 'sterrenstelsel',
+  b: 'bolhoop',
+  o: 'open hoop',
+  n: 'nevel',
+  p: 'planetaire nevel',
+  s: 'supernovarest',
+  x: 'overig',
+};
+const SOORT = {};
+const zet = (t, l) => l.forEach(n => (SOORT[n] = t));
+zet(
+  'b',
+  [
+    2, 3, 4, 5, 9, 10, 12, 13, 14, 15, 19, 22, 28, 30, 53, 54, 55, 56, 62, 68, 69, 70, 71, 72, 75, 79, 80, 92,
+    107,
+  ],
+);
+zet(
+  'o',
+  [6, 7, 11, 18, 21, 23, 25, 26, 29, 34, 35, 36, 37, 38, 39, 41, 44, 45, 46, 47, 48, 50, 52, 67, 93, 103],
+);
+zet('p', [27, 57, 76, 97]);
+zet('s', [1]);
+zet('n', [8, 16, 17, 20, 42, 43, 78]);
+zet('x', [24, 40, 73]);
+const hm = s => {
+    const [a, b] = s.split(' ');
+    return (+a + b / 60) * 15;
+  },
+  dm = s => {
+    const n = s[0] === '-' ? -1 : 1,
+      [a, b] = s.slice(1).split(' ');
+    return n * (+a + b / 60);
+  };
+/**
+ * Alle vaste objecten: { id, ra, dec, mag, con, t (soort), naam, m (Messier-nummer) }.
+ * Een object dat beweegt, zoals een komeet, kan later een functie positie(tijd) krijgen; zie sterrenkunde.js.
+ */
+export const CATALOGUS = [
+  ...MESSIER.split('\n').map(r => {
+    const [n, ra, de, m, c] = r.split('|');
+    return {
+      id: 'M' + n,
+      m: +n,
+      ra: hm(ra),
+      dec: dm(de),
+      mag: +m,
+      con: c,
+      t: SOORT[n] || 'g',
+      naam: NAMEN[n] || '',
+    };
+  }),
+  ...EXTRA.split('\n').map(r => {
+    const [id, ra, de, m, c, t, naam] = r.split('|');
+    return { id, ra: hm(ra), dec: dm(de), mag: +m, con: c, t, naam };
+  }),
+];
+export const OBJECT = Object.fromEntries(CATALOGUS.map(o => [o.id, o]));
 // Heldere sterren per sterrenbeeld: letter RA(uur) Dec mag; daarna de lijnen
-const FIG=`Cassiopeia|b .15 59.15 2.3,a .675 56.54 2.2,g .945 60.72 2.5,d 1.43 60.24 2.7,e 1.907 63.67 3.4|bagde
+/** Heldere sterren per sterrenbeeld (p) en de lijnen ertussen (l). */
+export const STERRENBEELDEN =
+  `Cassiopeia|b .15 59.15 2.3,a .675 56.54 2.2,g .945 60.72 2.5,d 1.43 60.24 2.7,e 1.907 63.67 3.4|bagde
 Cepheus|a 21.31 62.59 2.5,b 21.48 70.56 3.2,g 23.656 77.63 3.2,i 22.83 66.2 3.5,z 22.18 58.2 3.4|abgiza
 Kleine Beer|a 2.53 89.26 2,d 17.54 86.59 4.4,e 16.77 82.04 4.2,z 15.73 77.79 4.3,h 16.29 75.76 5,b 14.845 74.16 2.1,g 15.345 71.83 3|adezbghz
 Grote Beer|a 11.062 61.75 1.8,b 11.03 56.38 2.4,g 11.897 53.69 2.4,d 12.257 57.03 3.3,e 12.9 55.96 1.8,z 13.4 54.93 2.2,h 13.79 49.31 1.9|hzedgbad
@@ -192,4 +282,14 @@ Waterman|b 21.526 -5.57 2.9,a 22.096 -.32 2.9,z 22.48 -.02 3.7,d 22.911 -15.82 3
 Steenbok|a 20.3 -12.54 3.6,b 20.35 -14.78 3.1,d 21.784 -16.13 2.9|abd
 Zuidervis|a 22.96 -29.62 1.2|
 Walvis|b .726 -17.99 2,h 1.143 -10.18 3.4,o 2.32 -2.98 3,g 2.72 3.24 3.5,a 3.038 4.09 2.5|bhoga
-Haas|a 5.545 -17.82 2.6,b 5.47 -20.76 2.8|ab`.split('\n').map(r=>{const[naam,s,l]=r.split('|'),p={};s.split(',').forEach(x=>{const[k,a,d,m]=x.split(' ');p[k]={ra:a*15,dec:+d,mag:+m}});return{naam,p,l:l?l.split(' '):[]}});
+Haas|a 5.545 -17.82 2.6,b 5.47 -20.76 2.8|ab`
+    .split('\n')
+    .map(r => {
+      const [naam, s, l] = r.split('|'),
+        p = {};
+      s.split(',').forEach(x => {
+        const [k, a, d, m] = x.split(' ');
+        p[k] = { ra: a * 15, dec: +d, mag: +m };
+      });
+      return { naam, p, l: l ? l.split(' ') : [] };
+    });
