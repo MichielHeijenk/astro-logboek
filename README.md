@@ -3,7 +3,7 @@
 Een persoonlijk logboek voor foto's van de Seestar S50. Het draait volledig in de browser, werkt ook zonder internet en bewaart gegevens in een eigen, private GitHub-repository.
 
 - **Hemelkaart:** draaibare planisfeer met je foto's op hun plek aan de hemel
-- **Nachtplan:** of het helder genoeg wordt, en de beste doelen per nacht met cijfer en telescoopinstellingen
+- **Nachtplan:** of het helder genoeg wordt, en de beste doelen per nacht met cijfer en telescoopinstellingen. Je eigen lijst toont per object de eerstvolgende goede nacht
 - **Logboek:** bewerkte foto's naast het origineel, met gegevens uit de FITS-header
 - **Voortgang:** alle 110 Messier-objecten, andere objecten, belichtingsdoelen en uren per maand
 

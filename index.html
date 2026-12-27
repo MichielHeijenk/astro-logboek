@@ -7,8 +7,8 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icoon-192.png"><link rel="apple-touch-icon" href="icoon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="stijl.css?v=13">
-<script src="nachtstand.js?v=13"></script>
+<link rel="stylesheet" href="stijl.css?v=15">
+<script src="nachtstand.js?v=15"></script>
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="roodfilter" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .45 .1 0 0  .02 .03 .01 0 0  .01 .02 0 0 0  0 0 0 1 0"/></filter></svg>
 <header><div class="wrap"><h1>Astro-logboek</h1><nav aria-label="Onderdelen"><a href="#hemelkaart"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 9l4 3 4-4M12 12l-1 5"/></svg>Hemelkaart</a><a href="#nachtplan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A8 8 0 1 1 10 5a6.5 6.5 0 0 0 9 9.500z"/></svg>Nachtplan</a><a href="#logboek"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-2 4 4"/></svg>Logboek</a><a href="#voortgang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Voortgang</a><a href="#beheer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg>Beheer</a></nav><button id="b-rood" aria-pressed="false" aria-label="Rode nachtstand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.500"/><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/></svg><span class="lang">Nachtstand</span><span class="kort">Rood</span></button><button class="hoofd" id="b-toevoegen" aria-label="Opnames toevoegen"><span class="lang">Opnames toevoegen</span><span class="kort">Toevoegen</span></button></div></header>
@@ -17,7 +17,7 @@
 <section id="v-hemelkaart"><div class="wrap" style="display:block;padding-bottom:12px"><button id="weerkort" hidden></button></div><div class="wrap">
 <div><div id="kaartvak"><canvas id="kaart" role="img" aria-label="Draaibare sterrenkaart met je opnames. Alle objecten staan ook in de lijsten en in de zoekfunctie."></canvas><div id="tip" hidden></div><div id="zoom"><button id="z-in" aria-label="Inzoomen">+</button><button id="z-uit" aria-label="Uitzoomen">−</button><button id="z-nul" aria-label="Hele hemel tonen">⟲</button></div></div>
 <div id="tijd"><input type="date" id="t-dag" aria-label="Avond"><input type="range" id="t-uur" min="0" max="144" step="1" aria-label="Tijdstip"><output id="t-uit" for="t-uur"></output></div>
-<div class="rij klein"><label class="rij"><input type="checkbox" id="k-leeg" checked>Nog niet vastgelegd tonen</label><label class="rij"><input type="checkbox" id="k-namen" checked>Sterrenbeelden</label></div></div>
+<div class="rij klein"><label class="rij"><input type="checkbox" id="k-leeg" checked>Nog niet vastgelegd tonen</label><span class="zacht"><i class="ring"></i>op je lijst</span><label class="rij"><input type="checkbox" id="k-namen" checked>Sterrenbeelden</label></div></div>
 <aside><h2 id="k-titel"></h2><p id="nacht" class="zacht"></p><label>Object zoeken<input id="k-zoek" list="objecten" placeholder="M42 of Orionnevel" autocomplete="off"></label>
 <p style="margin-top:22px"><button class="hoofd" id="b-plan">Bekijk het nachtplan</button></p></aside>
 </div></section>
@@ -26,6 +26,8 @@
 <div id="p-planning" hidden><h3>Avondplanning</h3><p class="zacht klein">Deze volgorde levert samen het meeste op. Tussen twee doelen zit 10 minuten om opnieuw te richten.</p><div id="pl-balk" aria-hidden="true"></div><ol id="pl-lijst"></ol></div>
 <h3 style="margin-top:28px">De komende nachten</h3><div class="scroll" id="nachten"></div>
 <h3 style="margin-top:28px">Doelen en instellingen</h3>
+<div class="rij" id="p-keuze" role="group" aria-label="Welke doelen" style="margin-top:12px"><button id="p-alle" aria-pressed="true">Alle doelen</button><button id="p-mijn" aria-pressed="false">Mijn lijst</button></div>
+<div id="p-lijstvak" hidden><div id="mijn-rijen"></div></div>
 <button id="p-toch" style="margin-top:12px" hidden>Toch doelen bekijken, voor als het opklaart</button>
 <div id="p-doelen"><div id="p-balk"><label>Avond<input type="date" id="p-dag"></label><label>Opstelling<select id="p-stand"><option value="az">Alt-az</option><option value="eq">EQ-modus</option></select></label><label>Soort<select id="p-soort"></select></label><label class="rij"><input type="checkbox" id="p-ook">Ook wat ik al heb</label></div>
 <div id="p-lijst"></div><button id="p-meer">Meer doelen tonen</button></div>
@@ -61,11 +63,11 @@
 <dialog id="d-vraag" aria-labelledby="q-titel"><div class="dlg"><h2 id="q-titel"></h2><p id="q-tekst"></p><div class="rij" id="q-knoppen"></div></div></dialog>
 <datalist id="filterlijst"><option>IRCUT</option><option>LP</option></datalist>
 <div id="toast" popover="manual" role="status"><span></span><button hidden>Ongedaan maken</button></div>
-<script src="catalogus.js?v=13"></script>
-<script src="sterrenkunde.js?v=13"></script>
-<script src="fits.js?v=13"></script>
-<script src="advies.js?v=13"></script>
-<script src="weer.js?v=13"></script>
-<script src="opslag.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="catalogus.js?v=15"></script>
+<script src="sterrenkunde.js?v=15"></script>
+<script src="fits.js?v=15"></script>
+<script src="advies.js?v=15"></script>
+<script src="weer.js?v=15"></script>
+<script src="opslag.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body></html>

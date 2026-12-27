@@ -12,7 +12,7 @@ function verwerkWeer(d){const h=d.hourly,w=(v,m,i)=>h[v+'_'+m]?.[i]??null,gem=a=
   u.mist=u.zicht!=null&&u.zicht<1000;u.nat=u.regen>=.1;u.staat=u.nat||u.mist||u.vlaag>WIND.STOP||u.wolk>55?0:u.wolk>25?1:2;return u}).filter(Boolean)}
 // oordeel over het donkere deel van een nacht
 function oordeelNacht(uren,D,nu=Date.now()){
- if(!D)return{kan:0,titel:'Nee',tekst:'Het wordt deze nacht niet volledig donker.',uren:[]};
+ if(!D)return{kan:0,titel:'Nee',tekst:'Het wordt deze nacht niet donker genoeg.',uren:[]};
  const N=uren.filter(u=>u.t>D.van-36e5&&u.t<D.tot&&u.t+36e5>nu);if(!N.length)return null;
  const reeks=min=>{let b=[],c=[];for(const u of N){if(u.staat>=min)c.push(u);else c=[];if(c.length>b.length)b=c}return b};
  let goed=reeks(2),half=reeks(1),kan=goed.length>=2?2:half.length>=2?1:0,b=kan==2?goed:half;

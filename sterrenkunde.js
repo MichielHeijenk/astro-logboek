@@ -10,8 +10,10 @@ function maan(t){const d=dagen(t),L=218.316+13.176396*d,M=134.963+13.064993*d,F=
  const zl=zonL(d);return{...ecl(l,b),licht:(1-cos(b)*cos(l-zl))/2,wassend:mod(l-zl,360)<180}}
 const hoogte=(o,t,p)=>Math.asin(sin(o.dec)*sin(p.lat)+cos(o.dec)*cos(p.lat)*cos(lst(t,p.lon)-o.ra))/R;
 const afstand=(a,b)=>Math.acos(Math.min(1,Math.max(-1,sin(a.dec)*sin(b.dec)+cos(a.dec)*cos(b.dec)*cos(a.ra-b.ra))))/R;
-// astronomisch donker (zon lager dan -18 graden) tussen lokale middag en de volgende middag
-function donker(dag,p){const a=new Date(dag);a.setHours(12,0,0,0);let van=null,tot=null;for(let i=0;i<=288;i++){const t=+a+i*3e5;if(hoogte(zon(t),t,p)<-18){van??=t;tot=t}}return van?{van,tot}:null}
+// donkere uren tussen lokale middag en de volgende middag: zon lager dan -18 graden. Duurt dat korter dan
+// anderhalf uur (rond de zomer), dan de uren met de zon lager dan -12 graden: een grijze nacht
+function donker(dag,p){const a=new Date(dag);a.setHours(12,0,0,0);const V=(g,H)=>{let van=null,tot=null;H.forEach(([t,h])=>{if(h<g){van??=t;tot=t}});return van?{van,tot}:null};
+ const H=Array.from({length:289},(_,i)=>{const t=+a+i*3e5;return[t,hoogte(zon(t),t,p)]}),D=V(-18,H);if(D&&D.tot-D.van>=54e5)return D;const G=V(-12,H);return G?{...G,grijs:true}:D}
 // windrichting van een object: 0 = noord, 90 = oost
 const azimut=(o,t,p)=>{const H=lst(t,p.lon)-o.ra;return mod(Math.atan2(-sin(H)*cos(o.dec),sin(o.dec)*cos(p.lat)-cos(o.dec)*sin(p.lat)*cos(H))/R,360)};
 // eigen horizon: hoogtes in graden, gelijk verdeeld over de windrichtingen vanaf noord

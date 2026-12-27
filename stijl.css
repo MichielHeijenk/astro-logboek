@@ -121,3 +121,10 @@ html.rood{--bg:#080000;--diep:#030000;--vlak:#240303;--lijn:#4d0b08;--ink:#f0402
 #gr-namen{position:absolute;inset:auto 10px 10px;display:flex;justify-content:space-between;pointer-events:none}#gr-namen span{background:#000a;padding:3px 10px;border-radius:6px;font-size:15px}
 .gr-voet{padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:4px}.gr-voet .rij{justify-content:center}#gr-knoppen [aria-pressed=true]{background:var(--ink);color:var(--diep)}
 .rood #d-beeld{color:var(--ink)}.rood #gr-lijn,.rood #gr-lijn::after{background:var(--ink)}.rood #andere span{color:var(--ink)}.rood #gr-knoppen [aria-pressed=true]{background:var(--vlak);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}
+
+/* mijn lijst en keuzelijsten */
+#p-keuze [aria-pressed=true]{background:var(--ink);color:var(--diep)}.rood #p-keuze [aria-pressed=true]{background:var(--vlak);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}
+#mijn-rijen{margin-top:10px}#mijn-rijen>p{padding:14px 4px}#mijn-rijen button{width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--lijn);padding:11px 4px}#mijn-rijen button:hover{background:var(--diep)}#mijn-rijen .cijfer b{font-size:28px}
+@media(max-width:900px){#mijn-rijen button{grid-template-columns:46px minmax(0,1fr) auto;gap:8px}#mijn-rijen .cijfer b{font-size:26px}}
+.ring{display:inline-block;width:13px;height:13px;border:2px solid var(--acc);border-radius:50%;margin-right:7px;vertical-align:-2px}
+#q-knoppen button:not(.kaal):not(.hoofd){flex:1 1 100%;text-align:left}
