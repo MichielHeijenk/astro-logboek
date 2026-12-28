@@ -52,7 +52,7 @@ test('elk advies heeft geldige waarden, met en zonder blok', () => {
       assert.ok(A.cijfer >= 1 && A.cijfer <= 10, o.id);
       assert.ok([10, 20, 30].includes(A.seconden), o.id);
       for (const [naam, score] of A.delen) assert.ok(score >= 0 && score <= 1, `${o.id} ${naam}`);
-      assert.doesNotMatch(A.tekst, /undefined|NaN/);
+      assert.doesNotMatch(A.tips.join(' '), /undefined|NaN/);
     }
   }
 });
@@ -81,11 +81,11 @@ test('voorbije tijdvakken vallen weg, en na afloop blijft er niets over', () => 
 test('weer: helder, bewolkt, regen, mist en wind', () => {
   assert.equal(oordeel().kan, 2);
   assert.equal(oordeel({ wolk: 40 }).kan, 1);
-  assert.match(oordeel({ wolk: 95 }).reden, /bewolkt/);
-  assert.match(oordeel({ regen: 1 }).reden, /regen/);
-  assert.match(oordeel({ zicht: 300 }).reden, /mist/);
+  assert.match(oordeel({ wolk: 95 }).reden, /Bewolkt/);
+  assert.match(oordeel({ regen: 1 }).reden, /Regen/);
+  assert.match(oordeel({ zicht: 300 }).reden, /Mist/);
   assert.equal(oordeel({ stoot: 70 }).kan, 2); // de telescoop staat stevig
-  assert.match(oordeel({ stoot: 80 }).reden, /waait/);
+  assert.match(oordeel({ stoot: 80 }).reden, /wind/);
   assert.equal(oordeel({ wolk: i => (i === 6 ? 10 : 90) }).kan, 0); // één helder uur is te kort
   assert.equal(oordeelNacht([], winter, 0), null);
   assert.equal(oordeelNacht([], null).kan, 0);

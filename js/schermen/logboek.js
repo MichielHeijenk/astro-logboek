@@ -32,9 +32,8 @@ const tegel = o =>
     el(
       'small',
       { class: 'zacht' },
-      [OBJECT[o.obj]?.naam && o.obj, datumTekst(o.start), o.totaal && duurTekst(o.totaal)]
-        .filter(Boolean)
-        .join(', '),
+      el('span', {}, datumTekst(o.start)),
+      o.totaal && el('span', {}, duurTekst(o.totaal)),
     ),
   );
 
@@ -53,7 +52,7 @@ function toonLogboek() {
 }
 
 $('#f-soort').append(
-  el('option', { value: '' }, 'Alles'),
+  el('option', { value: '' }, 'Alle soorten'),
   ...Object.entries(SOORTEN).map(([soort, naam]) => el('option', { value: soort }, naam)),
 );
 $('#f-zoek').oninput = $('#f-soort').onchange = $('#f-sort').onchange = toonLogboek;

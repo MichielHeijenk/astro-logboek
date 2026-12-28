@@ -37,7 +37,7 @@ let bijWijziging = () => {};
 export function startSync(luisteraars) {
   ({ bijStatus, bijWijziging } = luisteraars);
   if (gekoppeld()) syncStraks(300);
-  else bijStatus({ tekst: 'Nog niet gekoppeld: je logboek staat alleen op dit apparaat.' });
+  else bijStatus({ tekst: 'Niet gekoppeld. Je logboek staat alleen op dit apparaat.' });
   addEventListener('online', () => syncStraks(500));
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) syncStraks(500);
@@ -211,7 +211,7 @@ async function ronde() {
     }
     mislukkingen = 0;
     const tijd = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
-    bijStatus({ tekst: 'Alles staat veilig in GitHub, laatst gelijkgezet om ' + tijd, klaar: true });
+    bijStatus({ tekst: 'Gelijk met GitHub sinds ' + tijd, klaar: true });
   } catch (e) {
     const over = (await sleutels('rij').catch(() => [])).length;
     const wacht =

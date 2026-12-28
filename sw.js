@@ -2,7 +2,7 @@
 // Elke versie staat in zijn geheel in een eigen cache, zodat oude en nieuwe bestanden nooit door elkaar lopen.
 
 // Deze twee regels worden bijgewerkt door scripts/versie.py.
-const VERSIE = 16;
+const VERSIE = 17;
 const BESTANDEN = [
   'icoon-192.png',
   'icoon-512.png',
@@ -11,6 +11,7 @@ const BESTANDEN = [
   'stijl.css',
   'js/basis/acties.js',
   'js/basis/dom.js',
+  'js/basis/iconen.js',
   'js/basis/tekst.js',
   'js/basis/zoomvlak.js',
   'js/beeld/fits.js',
@@ -42,6 +43,7 @@ const BESTANDEN = [
   'js/schermen/kaart.js',
   'js/schermen/kaarttekening.js',
   'js/schermen/logboek.js',
+  'js/schermen/nachtband.js',
   'js/schermen/nachtpaneel.js',
   'js/schermen/nachtplan.js',
   'js/schermen/object.js',

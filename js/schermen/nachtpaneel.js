@@ -1,6 +1,7 @@
-// Kop van een nacht en het weer: gedeeld door de hemelkaart en het nachtplan.
+// Feiten en weer van een nacht: gedeeld door de hemelkaart en het nachtplan.
 
 import { $, el, vervang } from '../basis/dom.js';
+import { icoon, maanIcoon } from '../basis/iconen.js';
 import { datumSleutel, formatDatum, uurTekst } from '../basis/tekst.js';
 import { donker, maan, maanTijden } from '../hemel/sterrenkunde.js';
 import { bijVerandering, staat } from '../model/staat.js';
@@ -14,51 +15,44 @@ import {
   weerOordeel,
 } from '../plan/nachten.js';
 import { GRENS, TE_BEWOLKT } from '../plan/weer.js';
+import { feit, openKalender } from './onderdelen.js';
 
 const HALVE_DAG = 12 * 3_600_000;
+const NACHTEN = 7;
 
-/** Titel en beschrijving van de gekozen nacht. */
-export function nachtKop() {
-  const dag = avond();
+export const avondNaam = (dag, lang = false) =>
+  formatDatum(dag, { weekday: lang ? 'long' : 'short', day: 'numeric', month: lang ? 'long' : 'short' });
+
+/** Donkere uren en maan van een avond. */
+export function nachtFeiten(dag) {
   const periode = donker(dag, staat.plek);
-  const midden = periode ? (periode.van + periode.tot) / 2 : dag + HALVE_DAG;
-  const { licht } = maan(midden);
+  const stand = maan(periode ? (periode.van + periode.tot) / 2 : dag + HALVE_DAG);
   const { op, onder } = maanTijden(dag, staat.plek);
-
-  let donkerte = 'Het wordt deze nacht niet volledig donker.';
-  if (periode?.grijs) {
-    donkerte =
-      `Een grijze nacht: het wordt niet helemaal donker. De beste uren zijn van ${uurTekst(periode.van)} ` +
-      `tot ${uurTekst(periode.tot)}. Kies heldere doelen, vooral sterrenhopen.`;
-  } else if (periode) donkerte = `Echt donker van ${uurTekst(periode.van)} tot ${uurTekst(periode.tot)}.`;
-
-  const tip = licht > 0.6 ? ', kies liever sterrenhopen of het LP-filter bij nevels' : '';
-  const tijden = [
-    [op, 'op'],
-    [onder, 'onder'],
+  const [eerst] = [
+    [op, 'op om'],
+    [onder, 'onder om'],
   ]
     .filter(([t]) => t)
-    .sort(([a], [b]) => a - b)
-    .map(([t, wat]) => `${wat} om ${uurTekst(t)}`);
-  return {
-    titel: 'Nacht van ' + formatDatum(dag, { weekday: 'long', day: 'numeric', month: 'long' }),
-    tekst: [
-      donkerte,
-      `De maan is ${Math.round(licht * 100)}% verlicht${tip}.`,
-      tijden.length && `Maan ${tijden.join(', ')}.`,
-    ]
-      .filter(Boolean)
-      .join(' '),
-  };
+    .sort(([a], [b]) => a - b);
+  return [
+    periode
+      ? feit(
+          'donker',
+          `${uurTekst(periode.van)} – ${uurTekst(periode.tot)}`,
+          periode.grijs ? 'grijze nacht' : 'donker',
+        )
+      : feit('donker', 'Niet donker'),
+    feit(
+      maanIcoon(stand),
+      `Maan ${Math.round(stand.licht * 100)}%`,
+      eerst && `${eerst[1]} ${uurTekst(eerst[0])}`,
+    ),
+  ];
 }
 
-function weerZin(w) {
-  if (w.kan === 2) return `Helder genoeg van ongeveer ${uurTekst(w.van)} tot ${uurTekst(w.tot)}.`;
-  if (w.kan === 1) return `Er is kans op opklaringen tussen ${uurTekst(w.van)} en ${uurTekst(w.tot)}.`;
-  return `Fotograferen lukt niet: ${w.reden}.`;
-}
+const weerTijd = w => (w.kan ? `${uurTekst(w.van)} – ${uurTekst(w.tot)}` : '');
 
-// ---------- balkje boven de hemelkaart
+// ---------- knop bij de hemelkaart
 
 const kort = $('#weerkort');
 kort.onclick = () => {
@@ -72,56 +66,36 @@ function toonKort() {
   kort.className = 'k' + w.kan;
   kort.replaceChildren(
     el('i', { class: 'stip' }),
-    el('span', {}, el('b', {}, `Vannacht: ${w.titel.toLowerCase()}. `), weerZin(w)),
+    el('span', {}, 'Vannacht ', el('b', {}, w.titel.toLowerCase())),
+    el('span', { class: 'uur' }, weerTijd(w)),
+    icoon('rechts'),
   );
 }
 
 // ---------- weer in het nachtplan
 
-function uurBlokje(u) {
-  const balk = el('i');
-  balk.style.setProperty('--h', Math.round(u.wolk) + '%');
-  const wolk = Math.round(u.wolk) + '%';
-  const extra = u.regen ? 'regen' : u.mist ? 'mist' : '';
-  return el(
-    'div',
-    {
-      class: 's' + u.staat,
-      role: 'img',
-      'aria-label': `${uurTekst(u.t)}: ${wolk} bewolking${extra && ', ' + extra}`,
-    },
-    el('b', {}, wolk),
-    balk,
-    formatDatum(u.t, { hour: '2-digit' }).replace(/\D/g, ''),
-    el('br'),
-    extra,
-  );
-}
-
 function weerFeiten(w) {
-  if (!w.uren.length) return [];
+  if (!w?.uren.length) return [];
   const m = w.dauwmarge;
-  const dauw = m == null ? '' : m < 3 ? 'grote kans, verwarming aan' : m < 5 ? 'kans op dauw' : 'weinig kans';
-  const zwaar = w.windstoot > GRENS.windstoot ? ', zware windstoten' : '';
-  const overBewolking = w.kan || w.reden === TE_BEWOLKT;
+  const dauw = m == null ? '' : m < 3 ? 'veel dauw' : m < 5 ? 'kans op dauw' : 'weinig dauw';
   return [
-    ['Gemiddelde bewolking', Math.round(w.bewolking) + '%'],
-    ['Windstoten', `tot ${Math.round(w.windstoot)} km/u${zwaar}`],
-    ['Dauw', dauw],
-    [
-      'Zekerheid',
-      w.modellen > 1 &&
-        overBewolking &&
-        `${w.eens} van ${w.modellen} weermodellen ${w.eens === 1 ? 'verwacht' : 'verwachten'} dit`,
-    ],
-  ].filter(([, waarde]) => waarde);
+    feit(
+      'wind',
+      `${Math.round(w.windstoot)} km/u`,
+      w.windstoot > GRENS.windstoot ? 'zware windstoten' : 'windstoten',
+    ),
+    dauw && feit('dauw', dauw[0].toUpperCase() + dauw.slice(1), m < 3 && 'verwarming aan'),
+    w.modellen > 1 &&
+      (w.kan || w.reden === TE_BEWOLKT) &&
+      feit('modellen', `${w.eens} van ${w.modellen}`, 'modellen eens'),
+  ];
 }
 
 function weerStatus(w) {
-  if (staat.weerFout) return 'Het weer kon niet worden opgehaald. Controleer je internetverbinding.';
+  if (staat.weerFout) return 'Het weer kon niet worden opgehaald. Controleer je verbinding.';
   if (!staat.weer) return 'Het weer wordt opgehaald.';
-  if (staat.weer.verouderd) return `Geen verbinding. Dit is de verwachting van ${uurTekst(staat.weer.op)}.`;
-  return w ? '' : 'Voor deze nacht is er geen verwachting. Die gaat tot een week vooruit.';
+  if (staat.weer.verouderd) return `Geen verbinding. Verwachting van ${uurTekst(staat.weer.op)}.`;
+  return w ? '' : 'De weersverwachting gaat tot een week vooruit.';
 }
 
 function toonWeer() {
@@ -129,48 +103,59 @@ function toonWeer() {
   const status = weerStatus(w);
   $('#weer-stand').textContent = status;
   $('#weer-stand').hidden = !status;
-  $('#weer-vak').hidden = !w;
-  if (!w) return;
-  $('#weer-kop').className = 'k' + w.kan;
-  $('#weer-kop').replaceChildren(el('b', {}, w.titel), el('p', {}, weerZin(w)));
-  $('#weer-uren').replaceChildren(...w.uren.map(uurBlokje));
-  $('#weer-feiten').replaceChildren(
-    ...weerFeiten(w).map(([naam, waarde]) => el('div', {}, el('dt', {}, naam), el('dd', {}, waarde))),
-  );
+  const kop = $('#weer-kop');
+  kop.className = w ? 'k' + w.kan : '';
+  kop.firstElementChild.textContent = w ? w.titel : avondNaam(avond(), true);
+  kop.lastElementChild.textContent = w ? weerTijd(w) : '';
+  $('#weer-feiten').replaceChildren(...[...nachtFeiten(avond()), ...weerFeiten(w)].filter(Boolean));
 }
 
 function toonNachten() {
   const begin = huidigeNacht();
-  const knoppen = Array.from({ length: 7 }, (_, i) => {
+  const gekozen = avondSleutel();
+  const sleutels = [];
+  const knoppen = Array.from({ length: NACHTEN }, (_, i) => {
     const dag = new Date(begin);
     dag.setDate(dag.getDate() + i);
     const sleutel = datumSleutel(dag);
-    const periode = donker(dag, staat.plek);
-    const w = weerOordeel(periode);
-    const { licht } = maan(+dag + HALVE_DAG);
+    sleutels.push(sleutel);
+    const w = weerOordeel(donker(dag, staat.plek));
+    const stand = maan(+dag + HALVE_DAG);
+    const naam = i ? formatDatum(dag, { weekday: 'short', day: 'numeric' }) : 'Vannacht';
     return el(
       'button',
       {
         class: w ? 'k' + w.kan : '',
-        'aria-pressed': String(avondSleutel() === sleutel),
+        'aria-pressed': String(gekozen === sleutel),
+        'aria-label': `${naam}: ${w ? w.titel.toLowerCase() : 'weer onbekend'}, maan ${Math.round(stand.licht * 100)}%`,
         onclick: () => kiesAvond(sleutel),
       },
-      el(
-        'span',
-        {},
-        w && el('i', { class: 'stip' }),
-        i ? formatDatum(dag, { weekday: 'short', day: 'numeric' }) : 'Vannacht',
-      ),
-      el(
-        'small',
-        {},
-        (w ? w.titel : 'Onbekend') + (periode?.grijs ? ', grijs' : ''),
-        el('br'),
-        `maan ${Math.round(licht * 100)}%`,
-      ),
+      el('b', {}, naam),
+      maanIcoon(stand),
+      el('i', { class: 'streep' }),
     );
   });
-  vervang($('#nachten'), ...knoppen);
+  const ver = !sleutels.includes(gekozen);
+  const invoer = openKalender(
+    el('input', {
+      type: 'date',
+      id: 'p-dag',
+      'aria-label': 'Andere avond',
+      onchange: e => kiesAvond(e.target.value),
+    }),
+  );
+  invoer.value = gekozen;
+  vervang(
+    $('#nachten'),
+    ...knoppen,
+    el(
+      'label',
+      { class: 'datum' + (ver ? ' gekozen' : '') },
+      el('b', {}, ver ? avondNaam(avond()) : 'Later'),
+      icoon('kalender'),
+      invoer,
+    ),
+  );
 }
 
 bijVerandering(() => {
@@ -178,9 +163,7 @@ bijVerandering(() => {
   if (staat.plekGeladen && !weerIsGevraagd()) laadWeer();
   if (staat.scherm === 'hemelkaart') toonKort();
   if (staat.scherm !== 'nachtplan') return;
-  const { titel, tekst } = nachtKop();
-  $('#p-titel').textContent = titel;
-  $('#p-nacht').textContent = tekst;
+  $('#p-titel').textContent = 'Nacht van ' + avondNaam(avond(), true);
   toonWeer();
   toonNachten();
 });

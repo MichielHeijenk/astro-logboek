@@ -9,7 +9,7 @@
   }
   function zet() {
     document.documentElement.classList.toggle('rood', aan);
-    document.querySelector('meta[name=theme-color]').content = aan ? '#080000' : '#0c2a31';
+    document.querySelector('meta[name=theme-color]').content = aan ? '#080000' : '#15225f';
     const knop = document.getElementById('b-rood');
     if (!knop) return;
     knop.setAttribute('aria-pressed', String(aan));

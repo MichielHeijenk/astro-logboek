@@ -135,51 +135,24 @@ function secondenPerOpname(o, { equatoriaal, inZenit }, telescoop) {
 }
 
 function kaderAdvies({ lengte, breedte }, { beeld }) {
-  if (lengte < 4) return ['Klein in beeld', 'Geen mozaïek, achteraf bijsnijden'];
-  if (lengte < beeld.breedte - 2) return ['Past in één beeld', 'Standaardkader'];
-  if (lengte <= beeld.hoogte - 5 && breedte <= beeld.breedte - 5) {
-    return ['Past net', 'Controleer de ligging, anders licht mozaïek'];
-  }
-  return ['Groter dan het beeld', 'Mozaïek, of kies een deel'];
+  if (lengte < 4) return 'Klein, later bijsnijden';
+  if (lengte < beeld.breedte - 2) return 'Past in beeld';
+  if (lengte <= beeld.hoogte - 5 && breedte <= beeld.breedte - 5) return 'Past net';
+  return 'Mozaïek of een deel';
 }
 
-function toelichting(o, { inZenit, afgedekt }) {
-  let filter = 'Sterren stralen in alle kleuren, daarom blijft het LP-filter uit.';
-  if (isReflectienevel(o)) filter = '';
-  else if (isLijnenNevel(o)) {
-    filter =
-      'Dit object straalt vooral in de kleuren die het LP-filter doorlaat, dus het filter dempt de achtergrond en spaart de nevel.';
-  } else if (o.t === 'g') {
-    filter = 'Een sterrenstelsel straalt in alle kleuren, daarom blijft het LP-filter uit.';
-  }
+/** Alleen wat afwijkt van normaal en waar je iets mee kunt. */
+function maakTips(o, { inZenit, afgedekt, midden, grijs }) {
+  const zwak = !isSterrenDoel(o);
+  const maanlicht = midden.isOp && midden.maanstand.licht > 0.35;
   return [
-    filter,
     tipVoor(o),
-    inZenit &&
-      'Hij komt bijna recht boven je. Daar draait het beeld in alt-az het snelst, dus houd het op 10 seconden.',
-    afgedekt &&
-      'Een deel van de nacht staat hij achter een obstakel aan je horizon. De tijden houden daar rekening mee.',
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-function toelichtingMaan(o, midden, grijs) {
-  let tekst = 'De maan zit je hier niet in de weg.';
-  if (midden.isOp && midden.maanstand.licht > 0.35) {
-    if (midden.hoek < 25) {
-      tekst = `De maan staat er maar ${Math.round(midden.hoek)}° vandaan, kies liever een ander doel of een andere nacht.`;
-    } else if (isSterrenDoel(o)) tekst = 'De maan stoort hier weinig.';
-    else if (isLijnenNevel(o)) tekst = 'Met het LP-filter is dit ondanks de maan goed te doen.';
-    else tekst = 'Het maanlicht kost je hier veel contrast. Bewaar dit object liever voor een donkere nacht.';
-  }
-  if (!grijs) return tekst;
-  if (isSterrenDoel(o))
-    return tekst + ' De lucht blijft grijs, maar voor een sterrenhoop is dat geen probleem.';
-  if (isLijnenNevel(o)) {
-    return tekst + ' De lucht blijft grijs. Het LP-filter helpt, maar verwacht minder zwakke details.';
-  }
-  return tekst + ' De lucht blijft grijs, dus bewaar dit object liever voor na de zomer.';
+    maanlicht && midden.hoek < 25 && `De maan staat er maar ${Math.round(midden.hoek)}° vandaan.`,
+    maanlicht && midden.hoek >= 25 && zwak && !isLijnenNevel(o) && 'Het maanlicht kost hier veel contrast.',
+    inZenit && 'Komt bijna recht boven je: houd het op 10 seconden.',
+    afgedekt && 'Staat een deel van de nacht achter een obstakel.',
+    grijs && zwak && 'De lucht blijft grijs: verwacht minder zwakke details.',
+  ].filter(Boolean);
 }
 
 /**
@@ -188,7 +161,7 @@ function toelichtingMaan(o, midden, grijs) {
  * @param nacht uitkomst van maakNacht()
  * @param {{equatoriaal?: boolean, resterend?: number, telescoop?: object}} opties
  *   resterend: minuten die nog nodig zijn voor een eigen belichtingsdoel
- * @returns cijfer (1-10), blok (beste tijdvak of null), instellingen en toelichting
+ * @returns cijfer (1-10), blok (beste tijdvak of null), instellingen en tips
  */
 export function advies(o, nacht, plek, { equatoriaal = false, resterend = 0, telescoop = TELESCOOP } = {}) {
   const maat = afmeting(o);
@@ -203,7 +176,7 @@ export function advies(o, nacht, plek, { equatoriaal = false, resterend = 0, tel
   const fotogeniek = fotogeniekScore(o, maat);
   const delen = [['Fotogeniek', fotogeniek]];
   let cijfer = 1;
-  let maanTekst = '';
+  let tips = [tipVoor(o)].filter(Boolean);
   if (blok) {
     const t = (blok.van + blok.tot) / 2;
     const maanstand = maan(t);
@@ -218,7 +191,7 @@ export function advies(o, nacht, plek, { equatoriaal = false, resterend = 0, tel
       1 + 9 * basis * (0.35 + 0.65 * scoreMaan) * wolkScore(blok.wolk) * (nacht.grijs ? grijsScore(o) : 1);
     delen.push(['Hoogte', scoreHoogte], ['Tijd', scoreTijd], ['Maan', scoreMaan]);
     if (blok.wolk != null) delen.push(['Helder', begrens(1 - blok.wolk / 100)]);
-    maanTekst = toelichtingMaan(o, midden, nacht.grijs);
+    tips = maakTips(o, { inZenit, afgedekt, midden, grijs: nacht.grijs });
   }
 
   return {
@@ -230,10 +203,9 @@ export function advies(o, nacht, plek, { equatoriaal = false, resterend = 0, tel
     vrijeMinuten,
     maat,
     metFilter: isLijnenNevel(o),
-    filter: isLijnenNevel(o) ? telescoop.filter.aan : telescoop.filter.uit,
     seconden: secondenPerOpname(o, { equatoriaal, inZenit }, telescoop),
     kader: kaderAdvies(maat, telescoop),
-    tekst: [toelichting(o, { inZenit, afgedekt }), maanTekst].filter(Boolean).join(' '),
+    tips,
   };
 }
 

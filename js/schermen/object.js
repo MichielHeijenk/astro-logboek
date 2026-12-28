@@ -1,6 +1,7 @@
 // Objectpagina: foto's, gegevens, belichtingsdoel, instellingen en acties voor één object.
 
 import { $, el, meldFout, toast, vervang } from '../basis/dom.js';
+import { icoon } from '../basis/iconen.js';
 import { datumTekst, duurTekst, formatDatum, getalTekst, uurTekst } from '../basis/tekst.js';
 import { kiesDoel, openFormulier, registreer, toonFoto, toonOpKaart } from '../basis/acties.js';
 import { leesFoto, maakFotopaar } from '../beeld/foto.js';
@@ -13,23 +14,25 @@ import {
   bijVerandering,
   doelStand,
   hemelobject,
+  korteNaam,
   objectNaam,
   opnamesVan,
   staat,
+  wisselWens,
 } from '../model/staat.js';
 import { bewaar, verwijder, wisFotosLater } from '../opslag/opslag.js';
-import { oordeel } from '../plan/advies.js';
-import { adviesVoor, avond, goedeNacht, nachtVan } from '../plan/nachten.js';
+import { adviesVoor, avond, goedeNacht, huidigeNacht, nachtVan } from '../plan/nachten.js';
 import { versiesVan } from './fotoviewer.js';
 import {
-  cijferTekst,
+  cijferRing,
   doelBalk,
   doelTekst,
+  feit,
   fotoBeeld,
   fotoVak,
   instellingenBlok,
-  lijstKnop,
   nachtTekst,
+  tijdvakTekst,
   vraagVorigeBewerking,
 } from './onderdelen.js';
 
@@ -37,6 +40,7 @@ const venster = $('#d-object');
 let objectId = null;
 let opnameId = null;
 let versie = 'nu';
+let meerOpen = false;
 
 function openObject(id, opname) {
   objectId = id;
@@ -59,14 +63,12 @@ function toon() {
   const opname = opnames.find(o => o.id === opnameId) || opnames[0];
   opnameId = opname?.id ?? null;
   const vast = OBJECT[objectId];
-  $('#o-titel').textContent = objectNaam(objectId);
-  $('#o-sub').textContent =
-    samen(
-      vast && SOORTEN[vast.t],
-      vast && 'magnitude ' + getalTekst(vast.mag),
-      opnames.length &&
-        `${opnames.length} ${opnames.length === 1 ? 'opname' : 'opnames'}, samen ${duurTekst(belichtingVan(objectId))}`,
-    ) || 'Nog niet vastgelegd';
+  $('#o-titel').textContent = korteNaam(objectId);
+  $('#o-sub').textContent = samen(
+    vast && SOORTEN[vast.t],
+    vast?.naam && vast.id,
+    opnames.length > 1 && `${opnames.length} opnames, ${duurTekst(belichtingVan(objectId))}`,
+  );
   toonFotos(opname);
   toonStrook(opnames);
   $('#o-info').replaceChildren(...(opname ? opnameInfo(opname) : []));
@@ -83,7 +85,7 @@ function toonFotos(opname) {
   versie = gekozen?.sleutel ?? 'nu';
   const groot = $('#o-groot');
   groot.hidden = !gekozen;
-  $('#o-keuze').hidden = !gekozen;
+  $('#o-keuze').hidden = versies.length < 2;
   if (!gekozen) {
     delete groot.dataset.foto;
     return groot.replaceChildren();
@@ -116,8 +118,7 @@ function toonFotos(opname) {
     ...(meer ? versies : []).map(v =>
       el('button', { 'aria-pressed': String(v === gekozen), onclick: kies(v.sleutel) }, v.naam),
     ),
-    el('button', { onclick: vergroot(false) }, 'Volledig scherm'),
-    meer && el('button', { onclick: vergroot(true) }, 'Vergelijken'),
+    meer && el('button', { class: 'kaal', onclick: vergroot(true) }, 'Vergelijken'),
   );
 }
 
@@ -153,25 +154,35 @@ function opnameInfo(o) {
     if (hoogte(m, midden, plek) < 0) maanTekst += ', onder de horizon';
     else if (object) maanTekst += `, op ${Math.round(afstand(m, positie(object, midden)))}° afstand`;
     rijen.push(['Maan', maanTekst]);
-    if (object) rijen.push(['Hoogte object', `${Math.round(hoogte(object, midden, plek))}° halverwege`]);
+    if (object) rijen.push(['Hoogte', `${Math.round(hoogte(object, midden, plek))}°`]);
   }
-  const reeks = o.aantal && o.exp ? ` (${o.aantal} × ${getalTekst(o.exp)} s)` : '';
-  const alle = [
-    ['Vastgelegd', wanneer],
-    ['Totale belichting', duurTekst(o.totaal) + reeks],
-    ['Filter', o.filter],
-    ['Locatie', o.plek],
-    ['Bortle-klasse', o.bortle],
+  const reeks = o.aantal && o.exp ? `, ${o.aantal}\u00a0×\u00a0${getalTekst(o.exp)}\u00a0s` : '';
+  const gevuld = lijst => lijst.filter(([, waarde]) => waarde);
+  const tabel = lijst => el('dl', {}, ...gevuld(lijst).map(([naam, waarde]) => paginaRij(naam, waarde)));
+  const meer = gevuld([
     ...rijen,
-    ['Sensortemperatuur', o.temp != null && getalTekst(o.temp) + ' °C'],
-    ['Bewerking', o.bewerking],
-    ['Waardering', o.ster && o.ster + ' van 5'],
-  ].filter(([, waarde]) => waarde);
+    ['Magnitude', OBJECT[o.obj] && getalTekst(OBJECT[o.obj].mag)],
+    ['Bortle-klasse', o.bortle],
+    ['Sensor', o.temp != null && getalTekst(o.temp) + ' °C'],
+  ]);
+  const uitklap = el(
+    'details',
+    { class: 'uitklap', open: meerOpen },
+    el('summary', {}, 'Meer gegevens'),
+    tabel(meer),
+  );
+  uitklap.ontoggle = () => (meerOpen = uitklap.open);
   return [
-    el('dl', {}, ...alle.map(([naam, waarde]) => paginaRij(naam, waarde))),
-    ...(o.notitie
-      ? [el('p', { style: 'margin-top:16px;white-space:pre-wrap;max-width:68ch' }, o.notitie)]
-      : []),
+    ...(o.notitie ? [el('p', { class: 'notitie' }, o.notitie)] : []),
+    tabel([
+      ['Vastgelegd', wanneer],
+      ['Belichting', duurTekst(o.totaal) + reeks],
+      ['Filter', o.filter],
+      ['Locatie', o.plek],
+      ['Bewerking', o.bewerking],
+      ['Waardering', o.ster && '★'.repeat(o.ster)],
+    ]),
+    ...(meer.length ? [uitklap] : []),
   ];
 }
 
@@ -182,23 +193,9 @@ function toonDoel() {
   const stand = doelStand(id);
   vervang(
     $('#o-doel'),
-    el(
-      'div',
-      { class: 'rij', style: 'justify-content:space-between' },
-      el(
-        'div',
-        {},
-        el('h3', {}, 'Belichtingsdoel'),
-        el(
-          'p',
-          { class: 'zacht' },
-          stand
-            ? doelTekst(stand)
-            : 'Stel in hoeveel uur je wilt verzamelen. Het nachtplan houdt er dan rekening mee.',
-        ),
-      ),
-      el('button', { onclick: () => kiesDoel(id) }, stand ? 'Aanpassen' : 'Doel instellen'),
-    ),
+    icoon('doel'),
+    el('span', {}, stand ? doelTekst(stand) : 'Belichtingsdoel'),
+    el('button', { class: 'kaal', onclick: () => kiesDoel(id) }, stand ? 'Aanpassen' : 'Instellen'),
     stand && doelBalk(stand),
   );
 }
@@ -218,36 +215,43 @@ function besteMaand(object) {
 }
 
 function toonPlan() {
+  const vak = $('#o-inst');
   const object = hemelobject(objectId);
   const vast = OBJECT[objectId];
-  if (!object) {
-    $('#o-plan').textContent = '';
-    return $('#o-inst').replaceChildren();
-  }
-  const { periode, nacht } = nachtVan(avond());
-  const komtOp = 90 - Math.abs(staat.plek.lat - object.dec) >= 5;
-  const zinnen = [];
-  if (komtOp) {
-    const dag = formatDatum(avond(), { day: 'numeric', month: 'long' });
-    const top = hoogsteStand(object, periode, staat.plek);
-    const maand = besteMaand(object);
-    zinnen.push(
-      top.hoogte > 10
-        ? `Staat in de nacht van ${dag} het hoogst om ${uurTekst(top.t)}: ${Math.round(top.hoogte)}°.`
-        : `Staat in de nacht van ${dag} te laag of het is niet donker genoeg.`,
+  if (!object) return vak.replaceChildren();
+  if (90 - Math.abs(staat.plek.lat - object.dec) < 5) {
+    return vak.replaceChildren(
+      el('p', { class: 'zacht' }, `Komt in ${staat.plek.naam} niet boven de horizon.`),
     );
-    if (maand) zinnen.push(`De beste maand is ${maand}.`);
-    if (vast) zinnen.push(nachtTekst(goedeNacht(vast)) + '.');
-  } else zinnen.push(`Komt vanaf ${staat.plek.naam} nauwelijks boven de horizon.`);
-  $('#o-plan').textContent = zinnen.join(' ');
-
-  if (!vast || !komtOp) return $('#o-inst').replaceChildren();
-  const A = adviesVoor(vast, nacht);
-  const cijfer = el('span', { class: 'cijfer' }, el('b', {}, cijferTekst(A.cijfer)), ' ' + oordeel(A.cijfer));
-  $('#o-inst').replaceChildren(
-    el('h3', {}, 'Instellingen voor je Seestar'),
-    ...(A.blok ? [el('p', {}, 'Cijfer voor deze nacht: ', cijfer)] : []),
-    ...instellingenBlok(vast, A),
+  }
+  const dag = avond();
+  const { periode, nacht } = nachtVan(dag);
+  const top = hoogsteStand(object, periode, staat.plek);
+  const maand = besteMaand(object);
+  const A = vast && adviesVoor(vast, nacht);
+  const titel =
+    dag === huidigeNacht()
+      ? 'Vannacht'
+      : formatDatum(dag, { weekday: 'long', day: 'numeric', month: 'long' });
+  vervang(
+    vak,
+    el(
+      'div',
+      { class: 'kopregel' },
+      el('h3', {}, titel[0].toUpperCase() + titel.slice(1)),
+      A && cijferRing(A.blok ? A.cijfer : null),
+    ),
+    el(
+      'div',
+      { class: 'feiten' },
+      top.hoogte > 10
+        ? feit('hoogte', `${Math.round(top.hoogte)}° om ${uurTekst(top.t)}`, 'hoogste stand')
+        : feit('hoogte', 'Te laag'),
+      A?.blok && feit('klok', tijdvakTekst(A.blok), 'beste tijd'),
+      vast && feit('ster', nachtTekst(goedeNacht(vast)), 'goede nacht'),
+      maand && feit('kalender', maand[0].toUpperCase() + maand.slice(1), 'beste maand'),
+    ),
+    ...(A ? [el('h3', {}, 'Instellingen'), ...instellingenBlok(vast, A)] : []),
   );
 }
 
@@ -255,42 +259,31 @@ function toonPlan() {
 
 let opnameVoorFoto = null;
 
+const actie = (teken, tekst, onclick, extra = {}) =>
+  el('button', { class: 'actie', onclick, ...extra }, icoon(teken), tekst);
+
 function toonKnoppen(opname) {
   const id = objectId;
+  const opLijst = staat.wensen.has(id);
+  const kiesFoto = () => {
+    opnameVoorFoto = opname.id;
+    $('#o-file').click();
+  };
+  const naarKaart = () => {
+    venster.close();
+    toonOpKaart(id);
+  };
   vervang(
     $('#o-knoppen'),
-    opname &&
-      el(
-        'button',
-        {
-          class: 'hoofd',
-          onclick() {
-            opnameVoorFoto = opname.id;
-            $('#o-file').click();
-          },
-        },
-        opname.bewerkt ? 'Nieuwe bewerking toevoegen' : 'Bewerkte foto toevoegen',
-      ),
-    opname && el('button', { onclick: () => openFormulier(opname) }, 'Gegevens aanpassen'),
-    el(
-      'button',
-      { class: opname ? '' : 'hoofd', onclick: () => openFormulier(null, id) },
-      'Opname toevoegen',
-    ),
-    OBJECT[id] && lijstKnop(id),
-    hemelobject(id) &&
-      staat.scherm === 'hemelkaart' &&
-      el(
-        'button',
-        {
-          onclick() {
-            venster.close();
-            toonOpKaart(id);
-          },
-        },
-        'Toon op kaart',
-      ),
-    opname && el('button', { class: 'kaal', onclick: () => verwijderOpname(opname) }, 'Verwijderen'),
+    opname && actie('foto', opname.bewerkt ? 'Nieuwe bewerking' : 'Bewerkte foto', kiesFoto),
+    opname && actie('potlood', 'Aanpassen', () => openFormulier(opname)),
+    actie('plus', 'Opname', () => openFormulier(null, id)),
+    OBJECT[id] &&
+      actie('ster', opLijst ? 'Op je lijst' : 'Op lijst', () => wisselWens(id).catch(meldFout), {
+        'aria-pressed': String(opLijst),
+      }),
+    hemelobject(id) && staat.scherm === 'hemelkaart' && actie('kaart', 'Op kaart', naarKaart),
+    opname && actie('prullenbak', 'Verwijderen', () => verwijderOpname(opname)),
   );
 }
 

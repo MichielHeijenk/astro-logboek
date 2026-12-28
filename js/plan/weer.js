@@ -76,14 +76,14 @@ function langsteReeks(uren, staat) {
   return beste;
 }
 
-export const TE_BEWOLKT = 'het is te bewolkt';
+export const TE_BEWOLKT = 'Bewolkt';
 function redenVanNee(uren) {
   const meer = (test, deel) => uren.filter(test).length > uren.length * deel;
   if (uren.filter(u => u.wolk <= GRENS.bewolkt).length < 2) return TE_BEWOLKT;
-  if (meer(u => u.regen, 1 / 2)) return 'er valt te veel regen';
-  if (meer(u => u.mist, 1 / 2)) return 'er hangt mist';
-  if (meer(u => u.windstoot > GRENS.windstoot, 1 / 3)) return 'het waait te hard';
-  return 'het klaart niet lang genoeg op';
+  if (meer(u => u.regen, 1 / 2)) return 'Regen';
+  if (meer(u => u.mist, 1 / 2)) return 'Mist';
+  if (meer(u => u.windstoot > GRENS.windstoot, 1 / 3)) return 'Harde wind';
+  return 'Te kort helder';
 }
 
 /**
@@ -91,7 +91,8 @@ function redenVanNee(uren) {
  * @returns null als er geen verwachting is; anders kan: 0 = nee, 1 = misschien, 2 = ja
  */
 export function oordeelNacht(alleUren, periode, nu = Date.now()) {
-  if (!periode) return { kan: 0, titel: 'Nee', reden: 'het wordt niet donker genoeg', uren: [], modellen: 0 };
+  if (!periode)
+    return { kan: 0, titel: 'Niet donker genoeg', reden: 'Niet donker genoeg', uren: [], modellen: 0 };
   const uren = alleUren.filter(u => u.t > periode.van - UUR && u.t < periode.tot && u.t + UUR > nu);
   if (!uren.length) return null;
 
@@ -107,13 +108,14 @@ export function oordeelNacht(alleUren, periode, nu = Date.now()) {
   const eens = modellen.filter(vindt).length;
   if (kan === 2 && eens < modellen.length / 2) kan = 1;
 
+  const reden = kan ? '' : redenVanNee(uren);
   const verschillen = uren
     .filter(u => u.temperatuur != null && u.dauwpunt != null)
     .map(u => u.temperatuur - u.dauwpunt);
   return {
     kan,
-    titel: ['Nee', 'Misschien', 'Ja'][kan],
-    reden: kan ? '' : redenVanNee(uren),
+    titel: kan === 2 ? 'Helder' : kan === 1 ? 'Wisselend' : reden,
+    reden,
     van: kan ? Math.max(reeks[0].t, periode.van) : null,
     tot: kan ? Math.min(reeks.at(-1).t + UUR, periode.tot) : null,
     bewolking: gemiddelde(uren.map(u => u.wolk)),

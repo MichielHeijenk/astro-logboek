@@ -1,7 +1,8 @@
 // Scherm "Hemelkaart": bediening van de draaibare kaart.
 
 import { $, el, toast, vraagKeuze } from '../basis/dom.js';
-import { uurTekst } from '../basis/tekst.js';
+import { icoon } from '../basis/iconen.js';
+import { datumSleutel, uurTekst } from '../basis/tekst.js';
 import { openObject, registreer } from '../basis/acties.js';
 import { Zoomvlak } from '../basis/zoomvlak.js';
 import { CATALOGUS } from '../hemel/catalogus.js';
@@ -16,7 +17,8 @@ import {
 } from '../model/staat.js';
 import { bekendAdres, fotoUrl } from '../opslag/opslag.js';
 import { avond, avondSleutel, kiesAvond } from '../plan/nachten.js';
-import { nachtKop } from './nachtpaneel.js';
+import { avondNaam, nachtFeiten } from './nachtpaneel.js';
+import { openKalender } from './onderdelen.js';
 import { projecteer, tekenKaart } from './kaarttekening.js';
 
 const canvas = $('#kaart');
@@ -179,8 +181,17 @@ schuif.oninput = () => {
   tekenStraks();
 };
 $('#t-dag').onchange = e => kiesAvond(e.target.value);
+openKalender($('#t-dag'));
+const schuifAvond = dagen => () => {
+  const dag = new Date(avond());
+  dag.setDate(dag.getDate() + dagen);
+  kiesAvond(datumSleutel(dag));
+};
+$('#t-terug').append(icoon('links'));
+$('#t-verder').append(icoon('rechts'));
+$('#t-terug').onclick = schuifAvond(-1);
+$('#t-verder').onclick = schuifAvond(1);
 $('#k-leeg').onchange = $('#k-namen').onchange = tekenStraks;
-$('#b-plan').onclick = () => (location.hash = 'nachtplan');
 $('#objecten').append(...CATALOGUS.map(o => el('option', { value: o.naam ? `${o.id} ${o.naam}` : o.id })));
 
 bijVerandering(() => {
@@ -188,8 +199,7 @@ bijVerandering(() => {
   zetSchuif();
   $('#t-dag').value = avondSleutel();
   $('#t-uit').value = uurTekst(tijdstip());
-  const { titel, tekst } = nachtKop();
-  $('#k-titel').textContent = titel;
-  $('#nacht').textContent = tekst;
+  $('#t-datum span').textContent = avondNaam(avond());
+  $('#nacht').replaceChildren(...nachtFeiten(avond()));
   tekenStraks();
 });

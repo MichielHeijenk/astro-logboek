@@ -19,18 +19,19 @@ const LAAGSTE_DEC = -38; // rand van de kaart
 const RAND = 0.97;
 const LETTERS = 'Jost, sans-serif';
 const KLEUR = {
-  hemelOnder: '#0a2329',
-  hemelBoven: '#17464f',
-  obstakel: '#0b1a1e',
-  lijn: 'rgba(169,201,199,.16)',
-  beeldlijn: 'rgba(169,201,199,.45)',
-  beeldnaam: 'rgba(169,201,199,.8)',
-  melkweg: 'rgba(169,201,199,.09)',
-  ster: '#f4f0e4',
-  object: '#a9c9c7',
-  accent: '#ff7566',
-  maanDonker: '#50737a',
-  maanLicht: '#fffbe9',
+  hemelOnder: '#0e1745',
+  hemelBoven: '#2f43ad',
+  obstakel: '#18256a',
+  lijn: 'rgba(179,189,232,.12)',
+  beeldlijn: 'rgba(179,195,255,.5)',
+  beeldnaam: 'rgba(200,210,255,.85)',
+  melkweg: 'rgba(160,180,255,.13)',
+  ster: '#f6f7ff',
+  object: '#c3ccf5',
+  accent: '#ffe07a',
+  open: '#8fb0ff',
+  maanDonker: '#4a5698',
+  maanLicht: '#fff6cf',
 };
 
 /** Vier lijnen rond de Melkweg: buitenste band (0, 1) en binnenste (2, 3). */
@@ -217,15 +218,22 @@ export function tekenKaart(canvas, vlak, { t, plek, vastgelegd, open, metNamen }
     };
 
     const namen = [];
-    g.lineWidth = 1.6;
+    g.lineWidth = 2;
     for (const { object, naam, opLijst } of open) {
-      const p = punt(object);
-      const r = (opLijst ? 5 : 3) * Math.sqrt(zoom);
+      // wat onder is, staat alleen in beeld als je inzoomt: dat houdt de kaart rustig
       const onder = hoogte(object, t, plek) < 0;
-      g.globalAlpha = onder ? 0.4 : 1;
-      g.strokeStyle = opLijst ? KLEUR.accent : KLEUR.object;
+      if (onder && !opLijst && zoom < 1.6) continue;
+      const p = punt(object);
+      const r = (opLijst ? 5 : 2) * Math.sqrt(zoom);
+      g.globalAlpha = onder ? 0.35 : opLijst ? 1 : 0.75;
       cirkel(p, r);
-      g.stroke();
+      if (opLijst) {
+        g.strokeStyle = KLEUR.accent;
+        g.stroke();
+      } else {
+        g.fillStyle = KLEUR.open;
+        g.fill();
+      }
       uit.push({ id: object.id, x: p[0], y: p[1], r, tekst: naam });
       if (zoom >= 3 && !onder) namen.push([object.id, p[0], p[1] + r + 10]);
     }
@@ -268,10 +276,10 @@ export function tekenKaart(canvas, vlak, { t, plek, vastgelegd, open, metNamen }
   function tekenWindstreken(rand) {
     g.font = '600 15px ' + LETTERS;
     g.fillStyle = KLEUR.ster;
-    for (const [i, naam] of ['Noord', 'Oost', 'Zuid', 'West'].entries()) {
+    for (const [i, naam] of ['N', 'O', 'Z', 'W'].entries()) {
       const [x, y] = rand[i * 30];
       const naarBinnen = 16 / (Math.hypot(x, y) || 1);
-      g.fillText(naam, x - x * naarBinnen * (i % 2 ? 1.8 : 1), y - y * naarBinnen);
+      g.fillText(naam, x - x * naarBinnen, y - y * naarBinnen);
     }
   }
 }

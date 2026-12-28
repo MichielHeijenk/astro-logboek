@@ -7,6 +7,7 @@ import { alsCsv, alsJson, importeer, maakReservekopie } from '../model/reserveko
 import { bijVerandering, staat } from '../model/staat.js';
 import { bewaar, vergeetMislukteFotos, verwijder } from '../opslag/opslag.js';
 import { gekoppeld, instelling, koppel, ontkoppel, sync } from '../opslag/sync.js';
+import { instellingen } from '../plan/nachten.js';
 import { VERSIE } from '../versie.js';
 
 // ---------- GitHub
@@ -89,13 +90,13 @@ function toonHorizon() {
   $('#h-leeg').hidden = !!horizon;
   $('#h-vak').hidden = !horizon;
   if (!horizon) return;
-  const LINKS = 34;
+  const LINKS = 50;
   const RECHTS = 720;
   const y = graden => 150 - graden * 2.6;
   const x = deel => LINKS + deel * (RECHTS - LINKS);
   const lijnen = [0, 25, 50].flatMap(h => [
-    svg('line', { x1: LINKS, x2: RECHTS, y1: y(h), y2: y(h), stroke: '#2b5a62' }),
-    svg('text', { x: 0, y: y(h) + 5, fill: '#a9c9c7', 'font-size': 15 }, h + '°'),
+    svg('line', { x1: LINKS, x2: RECHTS, y1: y(h), y2: y(h), stroke: 'var(--lijn)' }),
+    svg('text', { x: 0, y: y(h) + 5, fill: 'var(--zacht)', 'font-size': 22 }, h + '°'),
   ]);
   const punten = Array.from(
     { length: 181 },
@@ -107,8 +108,8 @@ function toonHorizon() {
       {
         x: x(i / 4),
         y: 176,
-        fill: '#f4f0e4',
-        'font-size': 16,
+        fill: 'var(--ink)',
+        'font-size': 22,
         'text-anchor': ['start', 'middle', 'middle', 'middle', 'end'][i],
       },
       naam,
@@ -116,8 +117,8 @@ function toonHorizon() {
   );
   const vlak = svg('polygon', {
     points: [`${LINKS},150`, ...punten, `${RECHTS},150`].join(' '),
-    fill: '#ff7566',
-    'fill-opacity': 0.75,
+    fill: 'var(--blauw)',
+    'fill-opacity': 0.5,
   });
   $('#h-grafiek').replaceChildren(...lijnen, vlak, ...namen);
 }
@@ -157,6 +158,12 @@ $('#instel').onsubmit = async e => {
   } catch (fout) {
     meldFout(fout);
   }
+};
+
+$('#p-stand').value = instellingen.equatoriaal ? 'eq' : 'az';
+$('#p-stand').onchange = e => {
+  instellingen.equatoriaal = e.target.value === 'eq';
+  toast('Opstelling bewaard');
 };
 
 // ---------- meenemen en terugzetten

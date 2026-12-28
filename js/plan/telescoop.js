@@ -5,7 +5,6 @@ export const TELESCOPEN = {
     naam: 'Seestar S50',
     /** Beeldveld in boogminuten, staand. */
     beeld: { breedte: 43, hoogte: 77 },
-    filter: { aan: 'LP aan', uit: 'LP uit', naam: 'Lichtvervuilingsfilter' },
     /** Aanbevolen seconden per opname, per opstelling en soort doel. */
     belichting: {
       kort: 10,

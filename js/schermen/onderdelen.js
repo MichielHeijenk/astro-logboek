@@ -1,6 +1,7 @@
 // Stukjes interface die op meer schermen voorkomen.
 
 import { el, meldFout, vraagKeuze } from '../basis/dom.js';
+import { icoon } from '../basis/iconen.js';
 import { duurTekst, formatDatum, uurTekst } from '../basis/tekst.js';
 import { doelStand, staat, wisselWens } from '../model/staat.js';
 import { bekendAdres, fotoUrl } from '../opslag/opslag.js';
@@ -75,47 +76,66 @@ const isNu = blok => blok.van <= Date.now() + 600_000 && blok.tot > Date.now();
 export const tijdvakTekst = blok =>
   isNu(blok) ? `nu tot ${uurTekst(blok.tot)}` : `${uurTekst(blok.van)} – ${uurTekst(blok.tot)}`;
 
-export const cijferTekst = cijfer =>
+const cijferTekst = cijfer =>
   cijfer.toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** Zin over de uitkomst van goedeNacht(). */
-export function nachtTekst(n) {
-  if (!n) return 'Komt vanaf jouw plek niet vrij en hoog genoeg';
-  const weer = !n.weer ? 'als het helder is' : n.weer.kan === 2 ? 'helder voorspeld' : 'misschien helder';
-  if (n.goed && n.dag === huidigeNacht()) return `Vannacht is al een goede nacht, ${weer}`;
-  const dag = formatDatum(n.dag, { weekday: 'short', day: 'numeric', month: 'short' });
-  const { van, tot } = n.A.blok;
-  return `${n.goed ? 'Volgende goede nacht' : 'Beste kans'}: ${dag}, ${uurTekst(van)} – ${uurTekst(tot)}, ${weer}`;
+/** Cijfer in een ring die zover gevuld is als het cijfer hoog is. */
+export function cijferRing(cijfer) {
+  const ring = el('b', { class: 'cijfer' }, cijfer == null ? '–' : cijferTekst(cijfer));
+  ring.style.setProperty('--p', (cijfer ?? 0) * 10 + '%');
+  return ring;
 }
 
-/** Tabel met aanbevolen instellingen, en een toelichting. */
+/** Gegeven met een icoon; de uitleg staat er klein onder. */
+export const feit = (teken, tekst, uitleg) =>
+  el(
+    'span',
+    { class: 'feit' },
+    typeof teken === 'string' ? icoon(teken) : teken,
+    el('span', {}, el('b', {}, tekst), uitleg && el('small', {}, uitleg)),
+  );
+
+/** Uitkomst van goedeNacht() in een paar woorden. */
+export function nachtTekst(n) {
+  if (!n) return 'Komt niet hoog genoeg';
+  const weer = !n.weer ? '' : n.weer.kan === 2 ? ', helder' : ', wisselend';
+  if (n.goed && n.dag === huidigeNacht()) return 'Vannacht' + weer;
+  const dag = formatDatum(n.dag, { weekday: 'short', day: 'numeric', month: 'short' });
+  const { van, tot } = n.A.blok;
+  return `${n.goed ? '' : 'Beste kans '}${dag}, ${uurTekst(van)} – ${uurTekst(tot)}${weer}`;
+}
+
+/** Aanbevolen instellingen als feiten, met alleen de tips die ertoe doen. */
 export function instellingenBlok(o, A) {
-  const { blok, kader, metFilter } = A;
   const stand = doelStand(o.id);
   const open = stand && !stand.klaar;
-  const duur = minuten => duurTekst(minuten * 60);
+  const teKort = A.vrijeMinuten && A.vrijeMinuten < A.minuten;
   const stuks = Math.round((A.minuten * 60) / A.seconden / 10) * 10;
-  let bijTijd = open ? `voor je doel van ${duurTekst(stand.doel)}` : 'of langer';
-  if (A.vrijeMinuten && A.vrijeMinuten < A.minuten) {
-    bijTijd = `deze nacht ${duur(A.vrijeMinuten)}, verdeel over meer nachten`;
-  }
-  const rij = (naam, waarde, uitleg) =>
-    el('div', {}, el('dt', {}, naam), el('dd', {}, waarde, el('small', {}, uitleg)));
-
-  let wanneer = 'Staat deze nacht niet vrij en hoog genoeg in de bruikbare uren. ';
-  if (blok && isNu(blok)) wanneer = `Je kunt nu beginnen, tot ${uurTekst(blok.tot)}. `;
-  else if (blok) wanneer = `Begin om ${uurTekst(blok.van)} en ga door tot ${uurTekst(blok.tot)}. `;
-  const wolk = blok?.wolk != null ? ` Verwachte bewolking in dit blok: ${Math.round(blok.wolk)}%.` : '';
-
   return [
     el(
-      'dl',
-      { class: 'inst' },
-      rij('Filter', A.filter, `Lichtvervuilingsfilter ${metFilter ? 'aan' : 'uit'}`),
-      rij('Belichting', A.seconden + ' s', `per opname, ±${stuks} stuks`),
-      rij(open ? 'Nog nodig' : 'Totale tijd', duur(A.minuten), bijTijd),
-      rij('Kader', kader[0], kader[1]),
+      'div',
+      { class: 'feiten' },
+      feit('filter', A.metFilter ? 'LP-filter aan' : 'LP-filter uit'),
+      feit('foto', `${stuks} × ${A.seconden} s`),
+      feit(
+        'klok',
+        duurTekst(A.minuten * 60),
+        teKort ? `deze nacht ${duurTekst(A.vrijeMinuten * 60)}` : open ? 'nog voor je doel' : '',
+      ),
+      feit('kader', A.kader),
     ),
-    el('p', {}, wanneer + A.tekst + wolk),
-  ];
+    A.tips.length && el('ul', { class: 'tips' }, ...A.tips.map(tip => el('li', {}, tip))),
+  ].filter(Boolean);
+}
+
+/** Datumveld dat eruitziet als een knop; een klik opent meteen de kalender. */
+export function openKalender(invoer) {
+  invoer.onclick = () => {
+    try {
+      invoer.showPicker?.();
+    } catch {
+      // dan opent de browser hem zelf
+    }
+  };
+  return invoer;
 }

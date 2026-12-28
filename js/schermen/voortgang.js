@@ -3,8 +3,8 @@
 import { $, el, vervang } from '../basis/dom.js';
 import { afbreekbaar, duurTekst, formatDatum, getalTekst, nachtSleutel } from '../basis/tekst.js';
 import { openObject } from '../basis/acties.js';
-import { CATALOGUS, OBJECT, SOORT_KORT, SOORTEN } from '../hemel/catalogus.js';
-import { isHaalbaar, minimaleHoogte } from '../hemel/sterrenkunde.js';
+import { CATALOGUS, OBJECT, SOORTEN } from '../hemel/catalogus.js';
+import { isHaalbaar } from '../hemel/sterrenkunde.js';
 import {
   belichtingVan,
   bijVerandering,
@@ -59,48 +59,79 @@ function toonDoelen() {
   vervang($('#doellijst'), ...rijen);
 }
 
-function toonAndere(gedaan) {
-  const andere = [...gedaan]
-    .filter(id => !OBJECT[id]?.m)
-    .map(id => ({ id, tijd: duurTekst(belichtingVan(id)), seconden: belichtingVan(id) }))
-    .sort((a, b) => b.seconden - a.seconden);
-  $('#v-andere').hidden = !andere.length;
-  $('#an-titel').textContent = aantal(andere.length, 'ander object', 'andere objecten').join(' ');
-  const tegels = andere.map(({ id, tijd }) =>
-    el(
-      'button',
-      { class: 'ja', 'aria-label': `${objectNaam(id)}, ${tijd}`, onclick: () => openObject(id) },
-      miniatuur(id),
-      el('span', {}, el('b', {}, afbreekbaar(korteNaam(id))), el('small', {}, metNummer(id, tijd))),
-    ),
-  );
+function toonVastgelegd(gedaan) {
+  const tegels = [...gedaan]
+    .map(id => ({ id, seconden: belichtingVan(id) }))
+    .sort((a, b) => b.seconden - a.seconden)
+    .map(({ id, seconden }) =>
+      el(
+        'button',
+        { 'aria-label': `${objectNaam(id)}, ${duurTekst(seconden)}`, onclick: () => openObject(id) },
+        miniatuur(id),
+        el(
+          'span',
+          {},
+          el('b', {}, afbreekbaar(korteNaam(id))),
+          el('small', {}, metNummer(id, duurTekst(seconden))),
+        ),
+      ),
+    );
+  $('#v-andere').hidden = !tegels.length;
   vervang($('#andere'), ...tegels);
 }
 
-function toonMessier(gedaan) {
-  const haalbaar = new Set(MESSIER.filter(o => isHaalbaar(o, staat.plek)).map(o => o.id));
-  const klaar = MESSIER.filter(o => gedaan.has(o.id)).length;
-  const grens = `${staat.plek.horizon ? 'vrij van je horizon of ' : ''}boven ${minimaleHoogte(staat.plek)} graden`;
-  $('#m-titel').textContent = `${klaar} van de ${MESSIER.length} Messier-objecten`;
-  $('#m-uitleg').textContent =
-    `Vanaf jouw plek zijn er ${haalbaar.size} haalbaar. De gedimde komen nooit ${grens}, net als in het nachtplan.`;
-  const tegels = MESSIER.map(o => {
-    const heb = gedaan.has(o.id);
-    const kan = haalbaar.has(o.id);
-    const uitleg = heb ? 'vastgelegd' : kan ? 'nog niet vastgelegd' : 'niet haalbaar vanaf jouw plek';
-    return el(
-      'button',
-      {
-        class: [heb && 'ja', !kan && 'laag'].filter(Boolean).join(' '),
-        title: objectNaam(o.id),
-        'aria-label': `${objectNaam(o.id)}, ${uitleg}`,
-        onclick: () => openObject(o.id),
-      },
-      miniatuur(o.id),
-      el('span', {}, el('b', {}, o.id), el('small', {}, afbreekbaar(o.naam || SOORT_KORT[o.t]))),
+const MEERVOUD = { g: 'Sterrenstelsels', b: 'Bolhopen', o: 'Open hopen', n: 'Nevels' };
+
+/** Objecten per soort: met naam als die er is, anders alleen het nummer. */
+const messierGroepen = objecten =>
+  [...Object.entries(MEERVOUD), ['', 'Overig']]
+    .map(([soort, titel]) => {
+      const nevel = o => ('nps'.includes(o.t) ? 'n' : MEERVOUD[o.t] ? o.t : '');
+      return { titel, lijst: objecten.filter(o => nevel(o) === soort) };
+    })
+    .filter(({ lijst }) => lijst.length)
+    .map(({ titel, lijst }) =>
+      el(
+        'div',
+        { class: 'groep' },
+        el('h3', {}, titel),
+        el(
+          'div',
+          { class: 'nummers' },
+          ...lijst.map(o =>
+            el(
+              'button',
+              { title: SOORTEN[o.t], onclick: () => openObject(o.id) },
+              el('b', {}, o.id),
+              o.naam && ' ' + o.naam,
+            ),
+          ),
+        ),
+      ),
     );
-  });
-  vervang($('#messier'), ...tegels);
+
+function toonMessier(gedaan) {
+  const klaar = MESSIER.filter(o => gedaan.has(o.id));
+  const open = MESSIER.filter(o => !gedaan.has(o.id));
+  const kan = open.filter(o => isHaalbaar(o, staat.plek));
+  const laag = open.filter(o => !kan.includes(o));
+  $('#m-titel').textContent = `${klaar.length} van ${MESSIER.length}`;
+  const balk = $('#m-balk');
+  balk.setAttribute(
+    'aria-label',
+    `${klaar.length} vastgelegd, ${kan.length} haalbaar, ${laag.length} te laag`,
+  );
+  balk.replaceChildren(
+    ...[klaar, kan, laag].map((lijst, i) => {
+      const deel = el('i', { class: ['klaar', 'kan', 'laag'][i] });
+      deel.style.flexGrow = lijst.length;
+      return deel;
+    }),
+  );
+  vervang($('#messier'), ...messierGroepen(kan));
+  $('#m-laag').hidden = !laag.length;
+  $('#m-laag summary').textContent = `${laag.length} komen niet hoog genoeg`;
+  vervang($('#m-laag div'), ...messierGroepen(laag));
 }
 
 // ---------- grafieken
@@ -121,19 +152,34 @@ function toonGrafieken(gedaan) {
   const maanden = Array.from({ length: 12 }, (_, i) => {
     const begin = new Date(nu.getFullYear(), nu.getMonth() - 11 + i, 1);
     const eind = new Date(begin.getFullYear(), begin.getMonth() + 1, 1);
-    const waarde = belichting(staat.opnames.filter(o => o.start >= +begin && o.start < +eind));
     return {
-      naam: formatDatum(begin, { month: 'long', year: '2-digit' }).replace(' ', ' ’'),
-      waarde,
-      tekst: waarde ? getalTekst(waarde / 3600) + ' u' : '–',
+      begin,
+      uren: belichting(staat.opnames.filter(o => o.start >= +begin && o.start < +eind)) / 3600,
     };
   });
-  toonStaven($('#g-maand'), maanden);
+  const meeste = Math.max(...maanden.map(m => m.uren)) || 1;
+  $('#g-maand').replaceChildren(
+    ...maanden.map(({ begin, uren }) => {
+      const kolom = el('i');
+      kolom.style.height = (uren / meeste) * 100 + '%';
+      const naam = formatDatum(begin, { month: 'long', year: 'numeric' });
+      return el(
+        'div',
+        { role: 'img', 'aria-label': `${naam}: ${getalTekst(uren)} uur` },
+        el('small', {}, uren ? getalTekst(uren) : ''),
+        kolom,
+        formatDatum(begin, { month: 'narrow' }),
+      );
+    }),
+  );
   const soorten = Object.entries(SOORTEN).map(([soort, naam]) => {
     const waarde = [...gedaan].filter(id => (OBJECT[id]?.t || 'x') === soort).length;
     return { naam: soort === 'b' ? 'Bolhoop' : naam, waarde, tekst: String(waarde) };
   });
-  toonStaven($('#g-soort'), soorten);
+  toonStaven(
+    $('#g-soort'),
+    soorten.filter(s => s.waarde),
+  );
 }
 
 bijVerandering(() => {
@@ -141,7 +187,7 @@ bijVerandering(() => {
   const gedaan = vastgelegdeObjecten();
   toonCijfers(gedaan);
   toonDoelen();
-  toonAndere(gedaan);
+  toonVastgelegd(gedaan);
   toonMessier(gedaan);
   toonGrafieken(gedaan);
 });
