@@ -664,20 +664,20 @@ nav svg {
 #band {
   margin: 12px calc(-1 * max(16px, 3vw)) 20px;
 }
+#band-vak {
+  position: relative;
+  overflow: hidden;
+  background: var(--diep);
+}
 #band-lucht {
   position: relative;
-  height: 150px;
-  overflow: hidden;
+  height: 84px;
 }
-#band-lucht svg {
+#band-lucht svg:not(.maantje) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.band-wolk {
-  fill: var(--wolk);
-  opacity: 0.9;
 }
 .band-maan {
   fill: none;
@@ -687,11 +687,61 @@ nav svg {
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
+.band-maantje {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 0;
+}
 .band-ster {
   position: absolute;
   border-radius: 50%;
   background: var(--ink);
   opacity: 0.8;
+}
+#band-wolken {
+  position: relative;
+  height: 118px;
+}
+#band-wolken small {
+  position: absolute;
+  top: 6px;
+  left: max(16px, 3vw);
+  color: var(--zacht);
+}
+.band-staaf {
+  position: absolute;
+  inset-block: 46px 0;
+  padding-inline: 1px;
+}
+.band-staaf > span {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  height: 100%;
+}
+.band-staaf i {
+  flex: none;
+  width: 100%;
+  background: var(--wolk);
+  border-radius: 4px 4px 0 0;
+}
+.band-staaf b {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#band-merk {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.band-tint {
+  position: absolute;
+  inset-block: 84px 0;
+  background: var(--weer);
+  opacity: 0.2;
 }
 .band-nu {
   position: absolute;
@@ -699,15 +749,41 @@ nav svg {
   width: 2px;
   background: var(--acc);
 }
+.band-nu-label {
+  position: absolute;
+  top: 0;
+  background: var(--acc);
+  color: var(--opacc);
+  font-size: 13px;
+  line-height: 20px;
+  padding: 0 7px;
+  border-radius: 0 0 8px 0;
+}
+.band-nu-label.links {
+  transform: translateX(-100%);
+  border-radius: 0 0 0 8px;
+}
 #band-goed {
   position: relative;
-  height: 6px;
-  background: var(--diep);
+  height: 28px;
+  margin-top: 4px;
 }
 #band-goed i {
   position: absolute;
-  inset-block: 0;
+  top: 0;
+  height: 6px;
+  border-radius: 3px;
   background: var(--weer);
+}
+#band-goed b {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--weer);
 }
 #band-plan {
   position: relative;
@@ -743,9 +819,8 @@ nav svg {
   #band {
     margin-inline: 0;
   }
-  #band-lucht {
-    height: 190px;
-    border-radius: 20px 20px 0 0;
+  #band-vak {
+    border-radius: 20px;
   }
   #weer-feiten {
     grid-template-columns: repeat(5, 1fr);

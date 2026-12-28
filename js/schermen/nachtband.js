@@ -1,6 +1,8 @@
-// De nacht in één beeld: van zonsondergang tot zonsopkomst, met schemering, bewolking, maan en planning.
+// De nacht in één beeld, van zonsondergang tot zonsopkomst. Van boven naar beneden: de lucht met de maan,
+// de bewolking per uur, de beste uren en de planning.
 
 import { $, el, svg } from '../basis/dom.js';
+import { maanIcoon } from '../basis/iconen.js';
 import { uurTekst } from '../basis/tekst.js';
 import { hoogte, maan, middag, zon } from '../hemel/sterrenkunde.js';
 import { staat } from '../model/staat.js';
@@ -56,55 +58,84 @@ export function toonNachtband({ dag, periode, weer }, planning) {
   const lucht = $('#band-lucht');
   lucht.style.background = `linear-gradient(90deg, ${kleuren.join(', ')})`;
 
+  const op = (naam, klasse, links, stijl = {}, ...inhoud) => {
+    const e = el(naam, { class: klasse }, ...inhoud);
+    Object.assign(e.style, { left: links + '%' }, stijl);
+    return e;
+  };
+  const breedte = (a, b) => procent(b) - procent(a) + '%';
+
+  // lucht: sterren als het donker is, en de baan van de maan met een maantje op het hoogste punt
+  const sterren = STERREN.filter(([x]) => {
+    const t = van + (x / 100) * (tot - van);
+    return hoogte(zon(t), t, staat.plek) < -9;
+  }).map(([x, y, r]) => op('i', 'band-ster', x, { top: y + '%', width: r + 'px', height: r + 'px' }));
   const vlak = svg('svg', { viewBox: `0 0 ${B} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
   const maanLijn = tijden
     .map(t => ({ t, h: hoogte(maan(t), t, staat.plek) }))
     .filter(({ h }) => h > 0)
-    .map(({ t, h }) => ({ t, x: deel(t) * B, y: H - (h / 75) * H }));
+    .map(({ t, h }) => ({ t, x: deel(t) * B, y: H - (h / 80) * H }));
+  let maantje = null;
   if (maanLijn.length > 1) {
     vlak.append(svg('path', { d: pad(maanLijn.map(p => [p.x, p.y])), class: 'band-maan' }));
+    const top = maanLijn.reduce((a, b) => (b.y < a.y ? b : a));
+    maantje = op(
+      'span',
+      'band-maantje',
+      procent(top.t),
+      { top: (top.y / H) * 100 + '%' },
+      maanIcoon(maan(top.t)),
+    );
   }
-  const uren = (staat.weer?.uren || []).filter(u => u.t > van - UUR && u.t < tot);
-  if (uren.length > 1) {
-    // bewolking hangt als een gordijn voor de lucht: hoe voller, hoe minder je ziet
-    const punten = uren.map(u => [deel(u.t + UUR / 2) * B, (u.wolk / 100) * H]);
-    const rand = [[punten[0][0] - B, punten[0][1]], ...punten, [punten.at(-1)[0] + B, punten.at(-1)[1]]];
-    const bochten = rand.slice(1).map(([x, y], i) => {
-      const midden = ((rand[i][0] + x) / 2).toFixed(1);
-      return `C${midden} ${rand[i][1].toFixed(1)} ${midden} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    });
-    const d = `M${rand[0][0]} ${rand[0][1]}${bochten.join('')}L${rand.at(-1)[0]} -5L${rand[0][0]} -5Z`;
-    vlak.append(svg('path', { d, class: 'band-wolk' }));
-  }
+  lucht.replaceChildren(...sterren, vlak, ...(maantje ? [maantje] : []));
 
-  const op = (klasse, links, extra = {}) => {
-    const e = el('i', { class: klasse });
-    e.style.left = links + '%';
-    Object.assign(e.style, extra);
-    return e;
-  };
-  const sterren = STERREN.filter(([x]) => {
-    const t = van + (x / 100) * (tot - van);
-    return hoogte(zon(t), t, staat.plek) < -9;
-  }).map(([x, y, r]) => op('band-ster', x, { top: y + '%', width: r + 'px', height: r + 'px' }));
-  const nu = Date.now();
-  lucht.replaceChildren(...sterren, vlak, ...(nu > van && nu < tot ? [op('band-nu', procent(nu))] : []));
-
-  const goed = weer?.kan ? weer : null;
-  $('#band-goed').replaceChildren(
-    ...(goed
-      ? [op('k' + goed.kan, procent(goed.van), { width: procent(goed.tot) - procent(goed.van) + '%' })]
-      : []),
-  );
-  $('#band-plan').replaceChildren(
-    ...planning.map((x, i) => {
-      const blok = el('span', {}, String(i + 1));
-      blok.style.left = procent(x.van) + '%';
-      blok.style.width = procent(x.tot) - procent(x.van) + '%';
-      return blok;
+  // bewolking: een staaf per uur, hoe hoger hoe meer wolken
+  const uren = (staat.weer?.uren || []).filter(u => u.t > van - UUR / 2 && u.t < tot - UUR / 2);
+  $('#band-wolken').hidden = !uren.length;
+  $('#band-wolken').replaceChildren(
+    el('small', {}, 'Bewolking in %'),
+    ...uren.map(u => {
+      const staaf = el('i');
+      staaf.style.height = u.wolk + '%';
+      return op(
+        'div',
+        'band-staaf',
+        deel(u.t) * 100,
+        { width: (UUR / (tot - van)) * 100 + '%' },
+        el('span', {}, staaf, el('b', {}, String(Math.round(u.wolk)))),
+      );
     }),
   );
+
+  const goed = weer?.kan ? weer : null;
+  const klasse = goed && 'k' + goed.kan;
+  const nu = Date.now();
+  $('#band-merk').replaceChildren(
+    ...(goed
+      ? [op('i', 'band-tint ' + klasse, procent(goed.van), { width: breedte(goed.van, goed.tot) })]
+      : []),
+    ...(nu > van && nu < tot
+      ? [
+          op('i', 'band-nu', procent(nu)),
+          op('b', 'band-nu-label' + (procent(nu) > 85 ? ' links' : ''), procent(nu), {}, 'nu'),
+        ]
+      : []),
+  );
+  $('#band-goed').hidden = !goed;
+  $('#band-goed').replaceChildren(
+    ...(goed
+      ? [
+          op('i', klasse, procent(goed.van), { width: breedte(goed.van, goed.tot) }),
+          op('b', klasse, (procent(goed.van) + procent(goed.tot)) / 2, {}, 'beste uren'),
+        ]
+      : []),
+  );
   $('#band-plan').hidden = !planning.length;
+  $('#band-plan').replaceChildren(
+    ...planning.map((x, i) =>
+      op('span', '', procent(x.van), { width: breedte(x.van, x.tot) }, String(i + 1)),
+    ),
+  );
 
   const eerste = new Date(van);
   eerste.setHours(eerste.getHours() + 1, 0, 0, 0);
