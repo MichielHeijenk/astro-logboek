@@ -2,7 +2,7 @@
 // Elke versie staat in zijn geheel in een eigen cache, zodat oude en nieuwe bestanden nooit door elkaar lopen.
 
 // Deze twee regels worden bijgewerkt door scripts/versie.py.
-const VERSIE = 18;
+const VERSIE = 19;
 const BESTANDEN = [
   'icoon-192.png',
   'icoon-512.png',

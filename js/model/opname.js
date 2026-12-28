@@ -4,6 +4,7 @@
 //   exp, aantal, totaal        seconden per opname, aantal, totaal in seconden
 //   filter, temp, gain, toestel, telescoop, ra, dec, lat, lon, plek, bortle, bestand
 //   foto, thumb                de foto die je ziet; ruw, ruwThumb = origineel; versies = eerdere bewerkingen
+//   samen                      aantal nachten als dit een samengevoegde foto is; telt niet mee in de belichting
 //   ster, bewerking, notitie, bewerkt, gemaakt, bijgewerkt
 
 export const FOTOVELDEN = ['foto', 'thumb', 'ruw', 'ruwThumb'];
@@ -39,6 +40,17 @@ export function herstelTijd(o) {
 
 /** Maakt een opgeslagen record klaar voor gebruik. */
 export const normaliseer = (id, data) => herstelTijd({ ...data, id, obj: String(data?.obj || 'Onbekend') });
+
+/** Zonder samengevoegde foto's: die gebruiken belichting die al bij de losse opnames is geteld. */
+export const losseOpnames = opnames => opnames.filter(o => !o.samen);
+
+/** Maakt van een eerdere versie de hoofdfoto. De huidige foto neemt zijn plek in; er gaat niets weg. */
+export function metHoofdfoto(o, nr) {
+  const gekozen = o.versies?.[nr];
+  if (!gekozen?.foto) return o;
+  const versies = o.versies.map((v, i) => (i === nr ? { ...v, foto: o.foto, thumb: o.thumb } : v));
+  return { ...o, foto: gekozen.foto, thumb: gekozen.thumb || gekozen.foto, versies };
+}
 
 /** Eindtijd, ook als die niet is vastgelegd. */
 export const eindVan = o => o.eind || (o.start ? o.start + (o.totaal || 0) * 1000 : null);

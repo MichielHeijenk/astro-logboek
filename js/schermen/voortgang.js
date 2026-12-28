@@ -5,6 +5,7 @@ import { afbreekbaar, duurTekst, formatDatum, getalTekst, nachtSleutel } from '.
 import { openObject } from '../basis/acties.js';
 import { CATALOGUS, OBJECT, SOORTEN } from '../hemel/catalogus.js';
 import { isHaalbaar } from '../hemel/sterrenkunde.js';
+import { losseOpnames } from '../model/opname.js';
 import {
   belichtingVan,
   bijVerandering,
@@ -18,7 +19,7 @@ import {
 import { doelBalk, doelTekst, fotoBeeld } from './onderdelen.js';
 
 const MESSIER = CATALOGUS.filter(o => o.m);
-const belichting = opnames => opnames.reduce((som, o) => som + (o.totaal || 0), 0);
+const belichting = opnames => losseOpnames(opnames).reduce((som, o) => som + (o.totaal || 0), 0);
 const aantal = (n, een, meer) => [n, n === 1 ? een : meer];
 const metNummer = (id, tekst) => (OBJECT[id]?.naam ? `${id}, ` : '') + tekst;
 const miniatuur = id => {
@@ -27,12 +28,13 @@ const miniatuur = id => {
 };
 
 function toonCijfers(gedaan) {
-  const nachten = new Set(staat.opnames.filter(o => o.start).map(o => nachtSleutel(o.start)));
+  const los = losseOpnames(staat.opnames);
+  const nachten = new Set(los.filter(o => o.start).map(o => nachtSleutel(o.start)));
   const cijfers = [
     aantal(gedaan.size, 'object', 'objecten'),
-    [getalTekst(belichting(staat.opnames) / 3600), 'uur belicht'],
+    [getalTekst(belichting(los) / 3600), 'uur belicht'],
     aantal(nachten.size, 'nacht', 'nachten'),
-    aantal(staat.opnames.length, 'opname', 'opnames'),
+    aantal(los.length, 'opname', 'opnames'),
   ];
   $('#cijfers').replaceChildren(...cijfers.map(([n, wat]) => el('div', {}, el('b', {}, String(n)), wat)));
 }

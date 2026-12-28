@@ -3,7 +3,7 @@
 import { OBJECT } from '../hemel/catalogus.js';
 import { geldigeHorizon } from '../hemel/sterrenkunde.js';
 import { bewaar, veiligeSleutel, verwijder, volg } from '../opslag/opslag.js';
-import { normaliseer } from './opname.js';
+import { losseOpnames, normaliseer } from './opname.js';
 
 export const staat = {
   scherm: 'hemelkaart',
@@ -70,8 +70,11 @@ export function volgOpslag(bijFout) {
 export const objectNaam = id => (OBJECT[id]?.naam ? `${OBJECT[id].naam} (${id})` : id);
 export const korteNaam = id => OBJECT[id]?.naam || id;
 export const opnamesVan = id =>
-  staat.opnames.filter(o => o.obj === id).sort((a, b) => (b.start || 0) - (a.start || 0));
-export const belichtingVan = id => opnamesVan(id).reduce((som, o) => som + (o.totaal || 0), 0);
+  staat.opnames
+    .filter(o => o.obj === id)
+    .sort((a, b) => (b.start || 0) - (a.start || 0) || (b.samen || 0) - (a.samen || 0));
+export const belichtingVan = id =>
+  losseOpnames(opnamesVan(id)).reduce((som, o) => som + (o.totaal || 0), 0);
 export const vastgelegdeObjecten = () => new Set(staat.opnames.map(o => o.obj));
 export const mooisteOpname = id =>
   opnamesVan(id)

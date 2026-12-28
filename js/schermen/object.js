@@ -8,7 +8,7 @@ import { leesFoto, maakFotopaar } from '../beeld/foto.js';
 import { OBJECT, SOORTEN } from '../hemel/catalogus.js';
 import { afstand, donker, hoogsteStand, hoogte, maan, positie } from '../hemel/sterrenkunde.js';
 import { koppelBewerking, meldBewerkingen } from '../model/bewerking.js';
-import { eindVan, fotosVan } from '../model/opname.js';
+import { eindVan, fotosVan, losseOpnames, metHoofdfoto } from '../model/opname.js';
 import {
   belichtingVan,
   bijVerandering,
@@ -67,7 +67,7 @@ function toon() {
   $('#o-sub').textContent = samen(
     vast && SOORTEN[vast.t],
     vast?.naam && vast.id,
-    opnames.length > 1 && `${opnames.length} opnames, ${duurTekst(belichtingVan(objectId))}`,
+    opnames.length > 1 && `${losseOpnames(opnames).length} opnames, ${duurTekst(belichtingVan(objectId))}`,
   );
   toonFotos(opname);
   toonStrook(opnames);
@@ -119,7 +119,17 @@ function toonFotos(opname) {
       el('button', { 'aria-pressed': String(v === gekozen), onclick: kies(v.sleutel) }, v.naam),
     ),
     meer && el('button', { class: 'kaal', onclick: vergroot(true) }, 'Vergelijken'),
+    typeof versie === 'number' &&
+      el('button', { onclick: () => maakHoofdfoto(opname, versie).catch(meldFout) }, 'Maak hoofdfoto'),
   );
+}
+
+async function maakHoofdfoto(opname, nr) {
+  await bewaar('opnames/' + opname.id, metHoofdfoto(opname, nr));
+  versie = 'nu';
+  toast('Hoofdfoto gewijzigd', {
+    actie: () => bewaar('opnames/' + opname.id, opname).catch(meldFout),
+  });
 }
 
 function toonStrook(opnames) {
@@ -129,7 +139,7 @@ function toonStrook(opnames) {
       'button',
       { 'aria-pressed': String(o.id === opnameId), onclick: () => openObject(objectId, o.id) },
       fotoVak(o.thumb, ''),
-      datumTekst(o.start),
+      o.samen ? `${o.samen} nachten` : datumTekst(o.start),
       el('br'),
       duurTekst(o.totaal),
     ),
@@ -145,7 +155,8 @@ function opnameInfo(o) {
   const eind = eindVan(o);
   const rijen = [];
   let wanneer = 'Onbekend';
-  if (o.start) {
+  if (o.samen) wanneer = `${o.samen} nachten samengevoegd, laatste ${datumTekst(o.start)}`;
+  else if (o.start) {
     const midden = (o.start + eind) / 2;
     const m = maan(midden);
     wanneer = `${datumTekst(o.start)}, ${o.geschat ? 'ongeveer ' : ''}${uurTekst(o.start)}`;

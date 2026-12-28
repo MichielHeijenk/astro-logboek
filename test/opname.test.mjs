@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fotosVan, isDubbel, normaliseer, uitImport } from '../js/model/opname.js';
+import { fotosVan, isDubbel, losseOpnames, metHoofdfoto, normaliseer, uitImport } from '../js/model/opname.js';
 import { leesTijd, uitHeader } from '../js/model/uitheader.js';
 
 const STAPEL = 'Stacked_640_M 42_10.0s_IRCUT_20261220-010203.fit';
@@ -88,4 +88,33 @@ test('dubbele opnames', () => {
   assert.equal(isDubbel({ ...o }, [o]), true);
   assert.equal(isDubbel({ ...o, bestand: 'b.fit', start: 1e12 + 30_000 }, [o]), true);
   assert.equal(isDubbel({ ...o, bestand: 'b.fit', start: 1e12 + 90_000 }, [o]), false);
+});
+
+test('een eerdere versie als hoofdfoto: er gaat niets verloren en terugzetten kan', () => {
+  const o = {
+    foto: 'script',
+    thumb: 's',
+    ruw: 'r',
+    ruwThumb: 'rt',
+    versies: [
+      { foto: 'wizard', thumb: 'w', op: 5 },
+      { foto: 'oud', thumb: null },
+    ],
+  };
+  const nieuw = metHoofdfoto(o, 0);
+  assert.equal(nieuw.foto, 'wizard');
+  assert.equal(nieuw.thumb, 'w');
+  assert.deepEqual(nieuw.versies[0], { foto: 'script', thumb: 's', op: 5 });
+  assert.deepEqual(new Set(fotosVan(nieuw)), new Set(fotosVan(o)));
+  assert.deepEqual(metHoofdfoto(nieuw, 0), o);
+  assert.equal(metHoofdfoto(o, 1).thumb, 'oud');
+  assert.equal(o.foto, 'script');
+  assert.equal(metHoofdfoto(o, 7), o);
+  assert.equal(metHoofdfoto({ foto: 'a' }, 0).foto, 'a');
+});
+
+test("samengevoegde foto's tellen niet mee en overleven een import", () => {
+  const samen = uitImport({ id: 'samen1', obj: 'M42', samen: 3, totaal: 900 });
+  assert.equal(samen.samen, 3);
+  assert.deepEqual(losseOpnames([{ id: 'a' }, samen]), [{ id: 'a' }]);
 });
