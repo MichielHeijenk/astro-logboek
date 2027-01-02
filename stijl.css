@@ -723,7 +723,7 @@ nav svg {
 .band-staaf i {
   flex: none;
   width: 100%;
-  background: var(--wolk);
+  background: color-mix(in oklab, var(--weer, var(--wolk)) 70%, var(--wolk));
   border-radius: 4px 4px 0 0;
 }
 .band-staaf b {

@@ -85,6 +85,7 @@ function weerFeiten(w) {
       w.windstoot > GRENS.windstoot ? 'zware windstoten' : 'windstoten',
     ),
     dauw && feit('dauw', dauw[0].toUpperCase() + dauw.slice(1), m < 3 && 'verwarming aan'),
+    w.nevel && feit('dauw', 'Kans op mist', 'vochtig en windstil'),
     w.modellen > 1 &&
       (w.kan || w.reden === TE_BEWOLKT) &&
       feit('modellen', `${w.eens} van ${w.modellen}`, 'modellen eens'),

@@ -35,6 +35,9 @@ function venster(dag) {
   return onder.length > 6 ? [onder[0], onder.at(-1)] : [begin + 9 * UUR, begin + 15 * UUR];
 }
 
+/** Oordeel per uur, voor de schermlezer; op het scherm is dat de kleur van de staaf. */
+const STAND = ['onbruikbaar', 'twijfel', 'helder'];
+
 const pad = punten => punten.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
 
 export function toonNachtband({ dag, periode, weer }, planning) {
@@ -99,7 +102,7 @@ export function toonNachtband({ dag, periode, weer }, planning) {
       staaf.style.height = u.wolk + '%';
       return op(
         'div',
-        'band-staaf',
+        'band-staaf k' + u.staat,
         deel(u.t) * 100,
         { width: (UUR / (tot - van)) * 100 + '%' },
         el('span', {}, staaf, el('b', {}, String(Math.round(u.wolk)))),
@@ -151,7 +154,7 @@ export function toonNachtband({ dag, periode, weer }, planning) {
   }
   $('#band-uren').replaceChildren(...labels);
 
-  const wolken = uren.map(u => `${uurTekst(u.t)} ${Math.round(u.wolk)}%`).join(', ');
+  const wolken = uren.map(u => `${uurTekst(u.t)} ${Math.round(u.wolk)}% ${STAND[u.staat]}`).join(', ');
   $('#band').setAttribute(
     'aria-label',
     `Nacht van ${uurTekst(van)} tot ${uurTekst(tot)}. ` +
