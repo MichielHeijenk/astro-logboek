@@ -489,7 +489,7 @@ nav svg {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  max-height: calc(100vh - 110px);
+  max-height: max(420px, calc(100vh - 290px));
   cursor: grab;
 }
 #zoom {
@@ -517,23 +517,64 @@ nav svg {
   display: grid;
   gap: 22px;
 }
-#weerkort {
+#vanavond {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  padding: 16px 18px;
+  border-radius: 22px;
+  text-align: left;
+  white-space: normal;
+  background: var(--weer, var(--vlak));
+  color: var(--ink);
+}
+#vanavond[class^='k'] {
+  color: var(--opacc);
+}
+#vanavond .oordeel {
+  display: grid;
+  gap: 2px;
+}
+#vanavond .oordeel small {
+  color: inherit;
+}
+#vanavond .oordeel b {
+  font-size: clamp(32px, 8.5vw, 46px);
+  line-height: 1.05;
+  font-weight: 600;
+}
+#vanavond .regen {
+  grid-column: 1 / -1;
+}
+.regen {
   display: flex;
   align-items: center;
-  gap: 10px;
-  text-align: left;
-  width: 100%;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--diep);
+  color: var(--ink);
+}
+.regen .icoon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--let);
+}
+.regen b,
+.regen small {
+  display: block;
+}
+.regen small {
+  color: var(--zacht);
+}
+#weer-regen .regen {
+  margin-bottom: 20px;
   background: var(--vlak);
-}
-#weerkort b {
-  color: var(--weer);
-}
-#weerkort .uur {
-  margin-left: auto;
-}
-#weerkort .icoon {
-  width: 18px;
-  margin-right: -6px;
 }
 #tijd .rij {
   flex-wrap: nowrap;
@@ -725,6 +766,13 @@ nav svg {
   width: 100%;
   background: color-mix(in oklab, var(--weer, var(--wolk)) 70%, var(--wolk));
   border-radius: 4px 4px 0 0;
+}
+.band-staaf .icoon {
+  position: absolute;
+  bottom: 2px;
+  width: 16px;
+  height: 16px;
+  color: var(--opacc);
 }
 .band-staaf b {
   font-size: 12px;

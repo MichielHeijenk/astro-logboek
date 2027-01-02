@@ -1,7 +1,7 @@
 // Welke nacht is gekozen, wat is er dan te doen, en wanneer is een object aan de beurt?
 
 import { GOED, advies, maakNacht } from './advies.js';
-import { haalWeer, oordeelNacht } from './weer.js';
+import { haalWeer, oordeelNacht, regenTussen } from './weer.js';
 import { donker, middag } from '../hemel/sterrenkunde.js';
 import { datumSleutel } from '../basis/tekst.js';
 import { doelStand, isBezig, staat, teken } from '../model/staat.js';
@@ -59,6 +59,16 @@ export function houdWeerActueel() {
 export const weerIsGevraagd = () => weerVoor === plekSleutel();
 
 export const weerOordeel = periode => (staat.weer ? oordeelNacht(staat.weer.uren, periode) : null);
+
+const OPRUIMUUR = 9; // tot dit uur in de ochtend kan de telescoop nog buiten staan
+
+/** Regen van het begin van de avond tot de ochtend erna, of null zonder verwachting. */
+export function regenOordeel(dag) {
+  const van = new Date(dag).setHours(17, 0, 0, 0);
+  const ochtend = new Date(dag);
+  ochtend.setDate(ochtend.getDate() + 1);
+  return staat.weer ? regenTussen(staat.weer.uren, van, ochtend.setHours(OPRUIMUUR, 0, 0, 0)) : null;
+}
 
 // ---------- advies
 

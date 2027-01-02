@@ -6,7 +6,7 @@ maakBrowser(new NepGithub());
 const { CATALOGUS, OBJECT } = await import('../js/hemel/catalogus.js');
 const { donker } = await import('../js/hemel/sterrenkunde.js');
 const { advies, maakNacht, maakPlanning } = await import('../js/plan/advies.js');
-const { MODELLEN, oordeelNacht, verwerkWeer } = await import('../js/plan/weer.js');
+const { MODELLEN, oordeelNacht, regenTussen, verwerkWeer } = await import('../js/plan/weer.js');
 const { avondSleutel, huidigeNacht, nachtVan } = await import('../js/plan/nachten.js');
 const { datumSleutel, nachtSleutel, duurTekst } = await import('../js/basis/tekst.js');
 
@@ -121,6 +121,23 @@ test('regen geldt voor het uur vóór het tijdstip', () => {
     uren.flatMap((u, i) => (u.regen ? [i] : [])),
     [5],
   );
+});
+
+test('regenwaarschuwing: verwacht, kans of droog', () => {
+  const [knmi, icon, ecmwf] = MODELLEN;
+  const regen = (...wie) => {
+    const uren = weer(winter, { regen: (i, m) => (i === 8 && wie.includes(m) ? 0.2 : 0) });
+    return { uren, r: regenTussen(uren, winter.van, winter.tot, 0) };
+  };
+  const zeker = regen(knmi);
+  assert.equal(zeker.r.zeker, zeker.uren[7].t);
+  assert.equal(zeker.uren[7].staat, 0);
+  const kans = regen(icon, ecmwf);
+  assert.deepEqual([kans.r.zeker, kans.r.kans], [null, kans.uren[7].t]);
+  assert.equal(kans.uren[7].staat, 1);
+  assert.equal(regen(icon).r.kans, null);
+  assert.equal(regenTussen(zeker.uren, winter.van, winter.tot, zeker.uren[8].t).kans, null); // voorbij
+  assert.equal(regenTussen([], winter.van, winter.tot, 0), null);
 });
 
 test('bij bewolking vallen alleen de bewolkte uren uit het plan', () => {

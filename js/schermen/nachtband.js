@@ -2,7 +2,7 @@
 // de bewolking per uur, de beste uren en de planning.
 
 import { $, el, svg } from '../basis/dom.js';
-import { maanIcoon } from '../basis/iconen.js';
+import { icoon, maanIcoon } from '../basis/iconen.js';
 import { uurTekst } from '../basis/tekst.js';
 import { hoogte, maan, middag, zon } from '../hemel/sterrenkunde.js';
 import { staat } from '../model/staat.js';
@@ -105,7 +105,7 @@ export function toonNachtband({ dag, periode, weer }, planning) {
         'band-staaf k' + u.staat,
         deel(u.t) * 100,
         { width: (UUR / (tot - van)) * 100 + '%' },
-        el('span', {}, staaf, el('b', {}, String(Math.round(u.wolk)))),
+        el('span', {}, u.regen ? icoon('regen') : '', staaf, el('b', {}, String(Math.round(u.wolk)))),
       );
     }),
   );
@@ -154,7 +154,12 @@ export function toonNachtband({ dag, periode, weer }, planning) {
   }
   $('#band-uren').replaceChildren(...labels);
 
-  const wolken = uren.map(u => `${uurTekst(u.t)} ${Math.round(u.wolk)}% ${STAND[u.staat]}`).join(', ');
+  const wolken = uren
+    .map(
+      u =>
+        `${uurTekst(u.t)} ${Math.round(u.wolk)}% ${STAND[u.staat]}${['', ', kans op regen', ', regen'][u.regen]}`,
+    )
+    .join(', ');
   $('#band').setAttribute(
     'aria-label',
     `Nacht van ${uurTekst(van)} tot ${uurTekst(tot)}. ` +

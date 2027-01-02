@@ -15,8 +15,9 @@
 <div id="melding" role="status" hidden></div>
 <main>
 <section id="v-hemelkaart"><div class="wrap">
+<button id="vanavond" aria-live="polite"></button>
 <div id="kaartvak"><canvas id="kaart" role="img" aria-label="Draaibare sterrenkaart met je opnames. Alle objecten staan ook in de lijsten en in de zoekfunctie."></canvas><div id="tip" hidden></div><div id="zoom"><button id="z-in" class="rond" aria-label="Inzoomen">+</button><button id="z-uit" class="rond" aria-label="Uitzoomen">−</button><button id="z-nul" class="rond" aria-label="Hele hemel tonen">⟲</button></div></div>
-<aside><button id="weerkort" hidden></button>
+<aside>
 <div id="tijd"><div class="rij"><button id="t-terug" class="rond" aria-label="Vorige avond"></button><label id="t-datum"><span></span><input type="date" id="t-dag" aria-label="Avond"></label><button id="t-verder" class="rond" aria-label="Volgende avond"></button><output id="t-uit" for="t-uur"></output></div><input type="range" id="t-uur" min="0" max="144" step="1" aria-label="Tijdstip"></div>
 <div id="nacht" class="feiten"></div>
 <input id="k-zoek" type="search" list="objecten" placeholder="Zoek een object" aria-label="Zoek een object" autocomplete="off">
@@ -26,14 +27,14 @@
 <div class="scroll" id="nachten"></div>
 <div id="weer" role="region" aria-label="Deze nacht"><div id="weer-kop" aria-live="polite"><b></b><span></span></div>
 <div id="band" role="img"><div id="band-vak"><div id="band-lucht"></div><div id="band-wolken"></div><div id="band-merk"></div></div><div id="band-uren"></div><div id="band-goed"></div><div id="band-plan"></div></div>
-<div id="weer-feiten" class="feiten"></div><p id="weer-stand" class="zacht klein" hidden></p></div>
+<div id="weer-regen"></div><div id="weer-feiten" class="feiten"></div><p id="weer-stand" class="zacht klein" hidden></p></div>
 <div id="p-planning" hidden><h3>Avondplanning</h3><ol id="pl-lijst"></ol></div>
 <div class="kopregel"><h3>Doelen</h3><div class="schakel" id="p-keuze" role="group" aria-label="Welke doelen"><button id="p-alle" aria-pressed="true">Alle</button><button id="p-mijn" aria-pressed="false">Mijn lijst</button></div></div>
 <div id="p-lijstvak" hidden><div id="mijn-rijen"></div></div>
 <button id="p-toch" hidden>Toch doelen bekijken</button>
 <div id="p-doelen"><div class="rij" id="p-balk"><select id="p-soort" aria-label="Soort"></select><label class="chip"><input type="checkbox" id="p-ook">Ook wat ik al heb</label></div>
 <div id="p-lijst"></div><button id="p-meer">Meer doelen</button></div>
-<details id="p-basis"><summary>Hoe werkt dit?</summary><p><b>Nachtbeeld.</b> Links gaat de zon onder, rechts komt hij op. De stippellijn is de hoogte van de maan. Hoe lager de staven, hoe helderder de lucht. Groen: vrijwel alle modellen verwachten helder weer. Oranje: ze twijfelen. Roze: bewolkt, regen of mist. De nummers horen bij de avondplanning.</p><p><b>Cijfer.</b> Hoe mooi het object wordt op je Seestar (45%), hoe hoog het staat (35%) en of er genoeg tijd is (20%). Maanlicht en bewolking trekken het omlaag.</p><p><b>Instellingen.</b> Startwaarden voor de S50. In de schets is de rechthoek je beeld en de ovaal het object.</p><p><b>Voor elk doel.</b> Zet de telescoop waterpas, de dauwverwarming aan en bewaar alle losse opnames. Stel opnieuw scherp als het flink afkoelt.</p><p><b>Weer.</b> <a href="https://open-meteo.com/">Open-Meteo.com</a>: KNMI, ICON, ECMWF, Météo-France en het Britse Met Office. Helder betekent: minstens twee uur achter elkaar groen. Verder dan 2,5 dag vooruit is er geen KNMI-verwachting en staat er kansrijk of mogelijk. Voor seeing: <a href="https://telescoopweer.nl/">Telescoopweer</a>.</p></details></div></section>
+<details id="p-basis"><summary>Hoe werkt dit?</summary><p><b>Nachtbeeld.</b> Links gaat de zon onder, rechts komt hij op. De stippellijn is de hoogte van de maan. Hoe lager de staven, hoe helderder de lucht. Groen: vrijwel alle modellen verwachten helder weer. Oranje: ze twijfelen. Roze: bewolkt, regen of mist. Een regenwolkje betekent regen of kans daarop. De nummers horen bij de avondplanning.</p><p><b>Cijfer.</b> Hoe mooi het object wordt op je Seestar (45%), hoe hoog het staat (35%) en of er genoeg tijd is (20%). Maanlicht en bewolking trekken het omlaag.</p><p><b>Instellingen.</b> Startwaarden voor de S50. In de schets is de rechthoek je beeld en de ovaal het object.</p><p><b>Voor elk doel.</b> Zet de telescoop waterpas, de dauwverwarming aan en bewaar alle losse opnames. Stel opnieuw scherp als het flink afkoelt.</p><p><b>Weer.</b> <a href="https://open-meteo.com/">Open-Meteo.com</a>: KNMI, ICON, ECMWF, Météo-France en het Britse Met Office. Helder betekent: minstens twee uur achter elkaar groen. Verder dan 2,5 dag vooruit is er geen KNMI-verwachting en staat er kansrijk of mogelijk. Voor seeing: <a href="https://telescoopweer.nl/">Telescoopweer</a>.</p></details></div></section>
 <section id="v-logboek" hidden><div class="wrap">
 <div id="filters"><input id="f-zoek" type="search" placeholder="Zoek in je logboek" aria-label="Zoeken op object, locatie of notitie"><select id="f-soort" aria-label="Soort"></select><select id="f-sort" aria-label="Volgorde"><option value="nieuw">Nieuwste</option><option value="oud">Oudste</option><option value="lang">Langst belicht</option><option value="ster">Mooiste</option></select></div>
 <div id="galerij" class="galerij"></div>

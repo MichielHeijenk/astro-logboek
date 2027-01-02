@@ -11,6 +11,7 @@ import {
   huidigeNacht,
   kiesAvond,
   laadWeer,
+  regenOordeel,
   weerIsGevraagd,
   weerOordeel,
 } from '../plan/nachten.js';
@@ -52,23 +53,55 @@ export function nachtFeiten(dag) {
 
 const weerTijd = w => (w.kan ? `${uurTekst(w.van)} – ${uurTekst(w.tot)}` : '');
 
-// ---------- knop bij de hemelkaart
+// ---------- regen
 
-const kort = $('#weerkort');
-kort.onclick = () => {
+/** Waarschuwing voor regen tussen de avond en 9 uur 's ochtends, of null als het droog blijft. */
+function regenMelding(dag) {
+  const r = regenOordeel(dag);
+  if (!r || r.kans == null) return null;
+  const vanaf = t => (t <= Date.now() ? 'nu' : `vanaf ${uurTekst(t)}`);
+  const kop = r.zeker == null ? `Kans op regen ${vanaf(r.kans)}` : `Regen verwacht ${vanaf(r.zeker)}`;
+  const eerder = r.zeker != null && r.kans < r.zeker ? `Eerste kans op een bui ${vanaf(r.kans)}. ` : '';
+  return el(
+    'span',
+    { class: 'regen' },
+    icoon('regen'),
+    el('span', {}, el('b', {}, kop), el('small', {}, eerder + 'Zorg dat je telescoop dan binnen staat.')),
+  );
+}
+
+// ---------- groot oordeel bij de hemelkaart
+
+const GESCHIKT = ['Niet geschikt', 'Misschien geschikt', 'Geschikt'];
+const vanavond = $('#vanavond');
+vanavond.onclick = () => {
   kiesAvond(null);
   location.hash = 'nachtplan';
 };
-function toonKort() {
-  const w = weerOordeel(donker(huidigeNacht(), staat.plek));
-  kort.hidden = !w;
-  if (!w) return;
-  kort.className = 'k' + w.kan;
-  kort.replaceChildren(
-    el('i', { class: 'stip' }),
-    el('span', {}, 'Vannacht ', el('b', {}, w.titel.toLowerCase())),
-    el('span', { class: 'uur' }, weerTijd(w)),
+function toonVanavond() {
+  const dag = huidigeNacht();
+  const w = weerOordeel(donker(dag, staat.plek));
+  const waarom = !w
+    ? weerStatus(w)
+    : w.kan === 2
+      ? `Helder, ${weerTijd(w)}`
+      : w.kan
+        ? `Beste kans ${weerTijd(w)}`
+        : w.reden;
+  const droog = regenOordeel(dag);
+  vanavond.className = w ? 'k' + w.kan : '';
+  vanavond.replaceChildren(
+    el(
+      'span',
+      { class: 'oordeel' },
+      el('small', {}, 'Vannacht'),
+      el('b', {}, w ? GESCHIKT[w.kan] : 'Nog onbekend'),
+      el('span', {}, waarom),
+      droog?.volledig && droog.kans == null ? el('span', {}, 'Het blijft droog tot 09:00') : '',
+      w && staat.weer.verouderd ? el('span', {}, weerStatus(w)) : '',
+    ),
     icoon('rechts'),
+    regenMelding(dag) ?? '',
   );
 }
 
@@ -108,6 +141,7 @@ function toonWeer() {
   kop.className = w ? 'k' + w.kan : '';
   kop.firstElementChild.textContent = w ? w.titel : avondNaam(avond(), true);
   kop.lastElementChild.textContent = w ? weerTijd(w) : '';
+  $('#weer-regen').replaceChildren(regenMelding(avond()) ?? '');
   $('#weer-feiten').replaceChildren(...[...nachtFeiten(avond()), ...weerFeiten(w)].filter(Boolean));
 }
 
@@ -162,7 +196,7 @@ function toonNachten() {
 bijVerandering(() => {
   // pas laden als de eigen locatie bekend is, en opnieuw als die verandert
   if (staat.plekGeladen && !weerIsGevraagd()) laadWeer();
-  if (staat.scherm === 'hemelkaart') toonKort();
+  if (staat.scherm === 'hemelkaart') toonVanavond();
   if (staat.scherm !== 'nachtplan') return;
   $('#p-titel').textContent = 'Nacht van ' + avondNaam(avond(), true);
   toonWeer();

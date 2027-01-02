@@ -55,6 +55,15 @@ function stemUitslag(perModel) {
   return bruikbaar >= KANS ? 1 : 0;
 }
 
+/** 2 = regen verwacht (KNMI of minstens de helft van de modellen), 1 = kans op regen, 0 = droog. */
+function regenKans(perModel) {
+  const waarden = Object.values(perModel).filter(x => x != null);
+  const nat = waarden.filter(mm => mm >= GRENS.regen).length;
+  if (!nat) return 0;
+  if (perModel[KNMI] >= GRENS.regen || nat >= waarden.length / 2) return 2;
+  return nat >= 2 || gemiddelde(waarden) >= GRENS.regen ? 1 : 0;
+}
+
 /** Antwoord van Open-Meteo naar een lijst uren. staat: 0 = onbruikbaar, 1 = twijfel, 2 = helder. */
 export function verwerkWeer({ hourly }) {
   const lees = (grootheid, model, i) => hourly[`${grootheid}_${model}`]?.[i] ?? null;
@@ -84,8 +93,7 @@ export function verwerkWeer({ hourly }) {
       windstoot: alle('wind_gusts_10m', straks) ?? 0,
       temperatuur,
       dauwpunt,
-      regen:
-        Math.max(lees('precipitation', KNMI, straks) ?? 0, alle('precipitation', straks) ?? 0) >= GRENS.regen,
+      regen: regenKans(Object.fromEntries(MODELLEN.map(m => [m, lees('precipitation', m, straks)]))),
       mist: zicht != null && zicht < GRENS.mist,
       nevel:
         temperatuur != null &&
@@ -94,9 +102,9 @@ export function verwerkWeer({ hourly }) {
         temperatuur - dauwpunt < NEVEL.dauwmarge &&
         wind < NEVEL.wind,
     };
-    const onbruikbaar = uur.regen || uur.mist || uur.windstoot > GRENS.windstoot;
+    const onbruikbaar = uur.regen === 2 || uur.mist || uur.windstoot > GRENS.windstoot;
     const uitslag = stemUitslag(perModel);
-    return [{ ...uur, staat: onbruikbaar ? 0 : uur.nevel ? Math.min(1, uitslag) : uitslag }];
+    return [{ ...uur, staat: onbruikbaar ? 0 : uur.nevel || uur.regen ? Math.min(1, uitslag) : uitslag }];
   });
 }
 
@@ -114,7 +122,7 @@ export const TE_BEWOLKT = 'Bewolkt';
 function redenVanNee(uren) {
   const meer = (test, deel) => uren.filter(test).length > uren.length * deel;
   if (uren.filter(u => stemUitslag(u.perModel)).length < 2) return TE_BEWOLKT;
-  if (meer(u => u.regen, 1 / 2)) return 'Regen';
+  if (meer(u => u.regen === 2, 1 / 2)) return 'Regen';
   if (meer(u => u.mist, 1 / 2)) return 'Mist';
   if (meer(u => u.windstoot > GRENS.windstoot, 1 / 3)) return 'Harde wind';
   return 'Te kort helder';
@@ -162,6 +170,17 @@ export function oordeelNacht(alleUren, periode, nu = Date.now()) {
     modellen: modellen.length,
     uren,
   };
+}
+
+/**
+ * Regen in een periode, ook buiten de donkere uren: de telescoop staat er dan misschien nog.
+ * @returns null als er geen verwachting is; anders zeker (regen verwacht) en kans (eerste kans), als tijdstip of null
+ */
+export function regenTussen(alleUren, van, tot, nu = Date.now()) {
+  const uren = alleUren.filter(u => u.t + UUR > Math.max(van, nu) && u.t < tot);
+  if (!uren.length) return null;
+  const eerste = niveau => uren.find(u => u.regen >= niveau)?.t ?? null;
+  return { zeker: eerste(2), kans: eerste(1), volledig: uren.at(-1).t + UUR >= tot };
 }
 
 function leesBewaard(sleutel) {
